@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HappenHoot! v5.2.2 — Quiz Interactif Temps Réel</title>
+  <title>HappenHoot! v5.3 — Quiz Interactif Temps Réel</title>
 
   <!-- Tailwind CSS & Google Fonts (Inter) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -687,9 +687,9 @@
     import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== VERSION & BUILD CONSTANTS ====================
-    const APP_VERSION = "v5.2.2";
-    const APP_BUILD_DATE = "19/12/2026 à 16:37";
-    document.getElementById("app-version-badge").textContent = `MouaHoot! ${APP_VERSION} • Code du ${APP_BUILD_DATE}`;
+    const APP_VERSION = "v5.3";
+    const APP_BUILD_DATE = "26/12/2026 à 12:58";
+    document.getElementById("app-version-badge").textContent = `HappenHoot! ${APP_VERSION} • Code du ${APP_BUILD_DATE}`;
 
     // Configuration PeerJS robuste partagée (STUN Google + Twilio)
     const PEER_CONFIG = {
@@ -752,6 +752,8 @@
     let userQuizzes = []; // Strictly in-memory, never localStorage
     let editingQuiz = null;
     let selectedQIndex = 0;
+    let pendingAutoLaunchQuiz = null;
+    let authResolved = false;
 
     // Live Host State
     let hostPeer = null;
@@ -1412,6 +1414,7 @@
 
     // ==================== FIREBASE AUTH & FIRESTORE SYNC ====================
     onAuthStateChanged(auth, (user) => {
+      authResolved = true;
       currentUser = user;
       const pill = document.getElementById('home-user-pill');
       if (user) {
@@ -1426,8 +1429,23 @@
         if (unsubscribeQuizzes) { unsubscribeQuizzes(); unsubscribeQuizzes = null; }
         userQuizzes = [];
         editingQuiz = null;
+        if (pendingAutoLaunchQuiz) {
+          showView('view-login');
+          showToast('Connectez-vous pour lancer le quiz automatiquement.', 'info');
+        }
       }
     });
+
+    function tryPendingAutoLaunch() {
+      if (!pendingAutoLaunchQuiz || !userQuizzes.length) return;
+      const needle = normalizeText(pendingAutoLaunchQuiz);
+      const match = userQuizzes.find(q => q.id === pendingAutoLaunchQuiz)
+        || userQuizzes.find(q => normalizeText(q.title || '').includes(needle));
+      if (match) {
+        pendingAutoLaunchQuiz = null;
+        startHostSession(JSON.parse(JSON.stringify(match)));
+      }
+    }
 
     function subscribeToUserQuizzes(uid) {
       if (unsubscribeQuizzes) unsubscribeQuizzes();
@@ -1439,6 +1457,10 @@
         userQuizzes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         document.getElementById('dashboard-loading').classList.add('hidden');
         renderDashboard();
+        setDoc(doc(db, 'happening_2026', 'hh_quizzes'), {
+          list: userQuizzes.map(q => ({ id: q.id, title: q.title || 'Sans titre', count: (q.questions || []).length }))
+        }).catch(() => {});
+        tryPendingAutoLaunch();
       }, (err) => {
         console.error('Firestore error:', err);
         document.getElementById('dashboard-loading').classList.add('hidden');
@@ -3272,6 +3294,9 @@
       hostPeer.on('open', () => {
         updateHostNetStatus('🟢 Salle en ligne — prête pour les smartphones', 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200');
         showToast(`Salle ouverte ! Code PIN : ${hostPin}`, 'success');
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'hh_pin_ready', pin: hostPin }, '*');
+        }
         if (hostPhase === 'lobby') startBgMusic('lobby');
       });
 
@@ -5316,6 +5341,9 @@
     };
 
     window.quitHostToDashboard = () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'hh_closed' }, '*');
+      }
       hostRemotes.forEach(c => {
         if (c && c.open) { try { c.send({ type: 'remote_host_closed' }); } catch(e){} }
       });
@@ -6987,7 +7015,29 @@
     function initFromUrl() {
       const params = new URLSearchParams(window.location.search);
       const urlPin = params.get('pin');
-      if (urlPin) goToPlayerJoin(urlPin);
+      const urlPseudo = params.get('pseudo');
+      const autoJoin = params.get('autojoin') === '1';
+      const autoLaunch = params.get('autolaunch');
+
+      if (autoLaunch) {
+        pendingAutoLaunchQuiz = autoLaunch;
+        if (currentUser && userQuizzes.length) tryPendingAutoLaunch();
+        else if (authResolved && !currentUser) showView('view-login');
+        return;
+      }
+
+      if (urlPin) {
+        goToPlayerJoin(urlPin);
+        if (urlPseudo && !parseJoinPinInput(urlPin).isRemote) {
+          const nameInp = document.getElementById('p-name');
+          if (nameInp) nameInp.value = urlPseudo;
+          playerProfile.name = urlPseudo;
+          if (!localStorage.getItem('mh_player_' + playerPin)) {
+            playerProfile.avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+          }
+          if (autoJoin) setTimeout(() => connectPlayerToHost(), 200);
+        }
+      }
     }
 
     if (document.readyState === 'loading') {
