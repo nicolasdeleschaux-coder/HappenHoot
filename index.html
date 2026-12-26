@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HappenHoot! v5.3 — Quiz Interactif Temps Réel</title>
+  <title>HappenHoot! v5.3.1 — Quiz Interactif Temps Réel</title>
 
   <!-- Tailwind CSS & Google Fonts (Inter) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -687,8 +687,8 @@
     import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== VERSION & BUILD CONSTANTS ====================
-    const APP_VERSION = "v5.3";
-    const APP_BUILD_DATE = "26/12/2026 à 12:58";
+    const APP_VERSION = "v5.3.1";
+    const APP_BUILD_DATE = "26/12/2026 à 13:37";
     document.getElementById("app-version-badge").textContent = `HappenHoot! ${APP_VERSION} • Code du ${APP_BUILD_DATE}`;
 
     // Configuration PeerJS robuste partagée (STUN Google + Twilio)
@@ -7016,6 +7016,7 @@
       const params = new URLSearchParams(window.location.search);
       const urlPin = params.get('pin');
       const urlPseudo = params.get('pseudo');
+      const urlAvatar = params.get('avatar');
       const autoJoin = params.get('autojoin') === '1';
       const autoLaunch = params.get('autolaunch');
 
@@ -7032,7 +7033,9 @@
           const nameInp = document.getElementById('p-name');
           if (nameInp) nameInp.value = urlPseudo;
           playerProfile.name = urlPseudo;
-          if (!localStorage.getItem('mh_player_' + playerPin)) {
+          if (urlAvatar) {
+            playerProfile.avatar = urlAvatar;
+          } else if (!localStorage.getItem('mh_player_' + playerPin)) {
             playerProfile.avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
           }
           if (autoJoin) setTimeout(() => connectPlayerToHost(), 200);
