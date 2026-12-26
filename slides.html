@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Make Nouvel An Great Again — Interactive v1.2</title>
+  <title>Make Nouvel An Great Again — Interactive v1.4</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -23,7 +23,18 @@
 
     /* ================= VUE TV ================= */
     #tv-view { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
-    #slides-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; z-index: 1; }
+    #slides-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; z-index: 2; }
+    .tv-standby {
+      position: absolute; inset: 0; z-index: 1;
+      display: flex; align-items: center; justify-content: center; padding: 2rem; text-align: center;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0b0f19 65%);
+    }
+    .tv-standby-inner h1 {
+      font-size: 3rem; margin-bottom: 0.75rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .tv-standby-inner p { font-size: 1.2rem; color: var(--muted); }
     #emoji-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
     .floating-emoji {
       position: absolute; bottom: -60px; font-size: 3.2rem;
@@ -90,6 +101,8 @@
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 1.25rem; }
     .panel h2 { font-size: 1.2rem; margin-bottom: 0.8rem; color: var(--accent); }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .badge-btn { cursor: pointer; border: 1px solid rgba(147,197,253,0.35); transition: background 0.15s; }
+    .badge-btn:hover { background: rgba(59,130,246,0.35); }
 
     input, textarea, select {
       width: 100%; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid var(--border);
@@ -106,15 +119,21 @@
     .btn-green { background: var(--green); }
     .btn-dark { background: rgba(255,255,255,0.12); }
     .btn-red { background: #ef4444; }
+    .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.82rem; border-radius: 10px; }
     .btn-full { width: 100%; }
     .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
 
-    /* Emojis Invité */
+    /* Emojis & Avatars Invité */
     .emoji-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; }
     .emoji-btn { font-size: 2rem; padding: 1rem 0; background: rgba(255,255,255,0.08); border-radius: 16px; }
-    .avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.45rem; max-height: 155px; overflow-y: auto; margin-bottom: 0.85rem; padding: 4px; }
+    .avatar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .avatar-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.45rem;
+      max-height: 175px; overflow-y: auto; margin-bottom: 0.9rem; padding: 6px;
+      background: rgba(0,0,0,0.22); border-radius: 14px; border: 1px solid var(--border);
+    }
     .avatar-btn { font-size: 1.55rem; padding: 0.45rem 0; background: rgba(255,255,255,0.08); border: 2px solid transparent; border-radius: 12px; }
-    .avatar-btn.selected { border-color: var(--accent); background: rgba(245,158,11,0.25); }
+    .avatar-btn.selected { border-color: var(--accent); background: rgba(245,158,11,0.28); transform: scale(1.05); }
 
     /* Vote Invité */
     .vote-option-btn {
@@ -130,6 +149,31 @@
     .hh-topbar a { color: var(--accent); text-decoration: none; font-weight: 700; }
     #guest-hh-waiting { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; padding: 2rem; text-align: center; color: var(--muted); }
 
+    /* Admin : Menu Invités connectés */
+    .admin-topbar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .admin-topbar-right { display: flex; align-items: center; gap: 0.45rem; }
+    .guests-drawer { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 28, 46, 0.96); }
+    .guests-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; max-height: 220px; overflow-y: auto; }
+    .guest-chip {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.4rem 0.65rem; border-radius: 999px; font-size: 0.88rem; font-weight: 700;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+    }
+    .guest-chip.online { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.14); }
+    .guest-chip.idle { opacity: 0.62; }
+    .guest-chip-remove {
+      background: transparent; color: var(--muted); padding: 0 2px; font-size: 0.85rem; line-height: 1;
+      border-radius: 4px; margin-left: 2px;
+    }
+    .guest-chip-remove:hover { color: #f87171; }
+
+    .saved-slide-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border); margin-bottom: 0.45rem; font-size: 0.88rem;
+    }
+    .saved-slide-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
     /* Admin helpers */
     .admin-slot-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
     .admin-slot-row input { margin-bottom: 0; padding: 0.45rem 0.6rem; font-size: 0.9rem; }
@@ -139,7 +183,14 @@
 
   <!-- ==================== 1. VUE TV (?mode=tv) ==================== -->
   <div id="tv-view" class="hidden">
-    <iframe id="slides-frame" allowfullscreen="true" mozallowfullscreen="true" webkitallowfullscreen="true"></iframe>
+    <div id="tv-standby" class="tv-standby">
+      <div class="tv-standby-inner">
+        <div style="font-size:3.5rem; margin-bottom:0.8rem;">🎉</div>
+        <h1>MAKE NOUVEL AN GREAT AGAIN</h1>
+        <p>Aucune présentation sélectionnée — choisissez un Google Slides dans la régie.</p>
+      </div>
+    </div>
+    <iframe id="slides-frame" class="hidden" allowfullscreen="true" mozallowfullscreen="true" webkitallowfullscreen="true"></iframe>
     <div id="emoji-layer"></div>
 
     <!-- Overlay QR Code -->
@@ -195,16 +246,19 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.2</span></strong>
-      <span class="badge" id="guest-pseudo-badge">Invité</span>
+      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.4</span></strong>
+      <button type="button" class="badge badge-btn" id="guest-pseudo-badge" title="Modifier mon pseudo ou mon avatar">Invité</button>
     </div>
 
-    <!-- Écran Pseudo -->
+    <!-- Écran Pseudo & Avatar (première connexion) -->
     <div id="guest-login" class="panel hidden">
       <h2>Bienvenue !</h2>
-      <p style="color:var(--muted); margin-bottom:0.8rem;">Entre ton prénom ou pseudo une seule fois pour la soirée :</p>
+      <p style="color:var(--muted); margin-bottom:0.8rem;">Choisis ton pseudo et ton avatar animal une seule fois pour toute la soirée :</p>
       <input id="guest-pseudo-input" placeholder="Ex : Gautier, Chloé, Jérôme..." maxlength="24" />
-      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:0.5rem;">Choisis ton avatar animal :</p>
+      <div class="avatar-header">
+        <span style="color:var(--muted); font-size:0.9rem;">Ton avatar : <strong id="guest-chosen-avatar" style="font-size:1.25rem;">🦊</strong></span>
+        <button type="button" class="btn-dark btn-sm" id="guest-random-avatar">🎲 Aléatoire</button>
+      </div>
       <div class="avatar-grid" id="guest-avatar-grid"></div>
       <button class="btn-accent btn-full" id="guest-login-btn">C'est parti !</button>
     </div>
@@ -259,9 +313,29 @@
 
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.2</span></strong>
-      <span class="badge" id="admin-current-mode">Mode : slides</span>
+    <div class="admin-topbar">
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.4</span></strong>
+      <div class="admin-topbar-right">
+        <button type="button" class="badge badge-btn" id="admin-guests-toggle" onclick="toggleGuestsMenu()" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">
+          👥 Connectés (<span id="admin-guests-count">0</span>)
+        </button>
+        <span class="badge" id="admin-current-mode">Mode : slides</span>
+      </div>
+    </div>
+
+    <!-- Petit menu séparé : Qui est connecté -->
+    <div id="admin-guests-panel" class="panel guests-drawer hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <h2 style="margin:0; color:#6ee7b7; font-size:1.05rem;">👥 Invités connectés (<span id="admin-guests-active">0</span> en ligne / <span id="admin-guests-total">0</span>)</h2>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-red btn-sm" onclick="clearGuestsList()" title="Vider la liste des connectés">🗑️ Vider</button>
+          <button type="button" class="btn-dark btn-sm" onclick="toggleGuestsMenu()">✕</button>
+        </div>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin-top:0.35rem;">🟢 Actif récemment • ⚪ En veille / déconnecté (cliquer sur ✕ pour retirer)</p>
+      <div id="admin-guests-list" class="guests-list">
+        <span style="color:var(--muted); font-size:0.85rem;">Aucun invité connecté pour le moment.</span>
+      </div>
     </div>
 
     <!-- Raccourcis TV -->
@@ -271,6 +345,26 @@
         <button class="btn-green" onclick="setMode('slides')">📽️ Slides + Emojis</button>
         <button class="btn-accent" onclick="setMode('qr')">📱 Afficher QR Code</button>
         <button class="btn-dark" onclick="openTvTab()">📺 Ouvrir Vue TV ↗</button>
+      </div>
+    </div>
+
+    <!-- Contrôle Google Slides -->
+    <div class="panel">
+      <h2>📽️ Présentation Google Slides</h2>
+      <select id="admin-slides-select">
+        <option value="">— Aucune présentation (écran d'attente) —</option>
+      </select>
+      <div class="btn-grid">
+        <button class="btn-green" onclick="launchSelectedSlides()">🚀 Afficher sur la TV</button>
+        <button class="btn-dark" onclick="clearActiveSlides()">⏹️ Aucune</button>
+      </div>
+      <p id="admin-slides-status" style="font-size:0.8rem; color:var(--muted); margin-top:0.55rem;"></p>
+      <button type="button" class="btn-dark btn-sm" style="margin-top:0.65rem; width:100%;" onclick="toggleSlidesManager()">➕ Ajouter / gérer des présentations</button>
+      <div id="admin-slides-manager" class="hidden" style="margin-top:0.85rem; padding-top:0.85rem; border-top:1px solid var(--border);">
+        <input id="admin-new-slide-title" placeholder="Nom (ex : Intro MNAGA, Acte 2...)" maxlength="60" />
+        <input id="admin-new-slide-url" placeholder="Lien publié Google Slides (/pub, /embed ou <iframe>)" />
+        <button type="button" class="btn-accent btn-full btn-sm" style="margin-bottom:0.8rem;" onclick="addSavedSlide()">💾 Enregistrer cette présentation</button>
+        <div id="admin-saved-slides-list"></div>
       </div>
     </div>
 
@@ -334,12 +428,34 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.2";
-    const SLIDES_EMBED_URL = "https://docs.google.com/presentation/d/e/2PACX-1vSFPflrxliOjfTtjjxUNygk05HjgRzNuQ-RbzObFCEaW9CFJuxBg0AKNk2VNqjzxoXIzrsDRmdfLihK/embed?start=false&loop=false&delayms=3000&rm=minimal";
+    const SLIDES_VERSION = "v1.4";
+    const DEFAULT_SAVED_SLIDES = [
+      {
+        id: "mnaga_default",
+        title: "Make Nouvel An Great Again (principale)",
+        url: "https://docs.google.com/presentation/d/e/2PACX-1vSFPflrxliOjfTtjjxUNygk05HjgRzNuQ-RbzObFCEaW9CFJuxBg0AKNk2VNqjzxoXIzrsDRmdfLihK/embed?start=false&loop=false&delayms=3000&rm=minimal"
+      }
+    ];
+
+    function normalizeGoogleSlidesUrl(raw) {
+      let s = String(raw || "").trim();
+      if (!s) return "";
+      const srcMatch = s.match(/src=["']([^"']+)["']/i);
+      if (srcMatch) s = srcMatch[1].trim();
+      s = s.replace(/\/pub(\?|$)/i, "/embed$1");
+      if (s.includes("docs.google.com/presentation") && !/[?&]rm=/.test(s)) {
+        s += (s.includes("?") ? "&" : "?") + "rm=minimal";
+      }
+      return s;
+    }
     const HAPPENHOOT_URL = "./index.html";
     const COLLECTION = "happening_2026";
     const EMOJIS = ["😂", "👏", "🔥", "🎉", "🥂", "😱", "❤️", "👎"];
-    const AVATARS = ["🦊","🐼","🦁","🐸","🐙","🦄","🐶","🐱","🐻","🐨","🐯","🐵","🐧","🦉","🦖","🐝","🦋","🐢","🦈","🐳","🦝","🦥","🐉","🦩"];
+    const AVATARS = [
+      "🦊","🐼","🦁","🐸","🐙","🦄","🐶","🐱","🐻","🐨","🐯","🐵",
+      "🐧","🦉","🦖","🐝","🦋","🐢","🦈","🐳","🦝","🦥","🐉","🦩",
+      "🐰","🐹","🐷","🐮","🐔","🦆","🦅","🐺","🐴","🐬","🦀","🦜"
+    ];
 
     const POLL_PRESETS = [
       {
@@ -449,23 +565,28 @@
     const madlibsRef = doc(db, COLLECTION, "madlibs_words");
     const emojiRef = doc(db, COLLECTION, "last_emoji");
     const hhQuizzesRef = doc(db, COLLECTION, "hh_quizzes");
+    const guestsRef = doc(db, COLLECTION, "guests");
+    const savedSlidesRef = doc(db, COLLECTION, "saved_slides");
 
     const params = new URLSearchParams(location.search);
     const viewMode = params.get("mode") || "guest";
     const guestBaseUrl = location.origin + location.pathname;
 
-    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "" };
+    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "", slidesUrl: "", slidesTitle: "" };
+    let savedSlides = [...DEFAULT_SAVED_SLIDES];
     let currentVotes = {};
     let currentMadLibs = {};
+    let currentGuests = {};
     let myClientId = localStorage.getItem("mnaga_id") || ("u_" + Math.random().toString(36).slice(2, 10));
     localStorage.setItem("mnaga_id", myClientId);
     let myPseudo = localStorage.getItem("mnaga_pseudo") || "";
-    let myAvatar = localStorage.getItem("mnaga_avatar") || AVATARS[0];
+    let myAvatar = localStorage.getItem("mnaga_avatar") || "";
+    let editingProfile = false;
 
     // ==================== LOGIQUE VUE TV ====================
     if (viewMode === "tv") {
       document.getElementById("tv-view").classList.remove("hidden");
-      document.getElementById("slides-frame").src = SLIDES_EMBED_URL;
+      // Par défaut : aucune présentation Google Slides chargée tant que l'admin n'en choisit pas une
       document.getElementById("qr-url-text").textContent = guestBaseUrl;
       new QRCode(document.getElementById("qr-box"), { text: guestBaseUrl, width: 280, height: 280 });
 
@@ -505,6 +626,24 @@
 
     function renderTV() {
       const m = currentState.mode || "slides";
+      const slidesFrame = document.getElementById("slides-frame");
+      const tvStandby = document.getElementById("tv-standby");
+      const activeSlidesUrl = normalizeGoogleSlidesUrl(currentState.slidesUrl || "");
+      if (activeSlidesUrl) {
+        tvStandby.classList.add("hidden");
+        slidesFrame.classList.remove("hidden");
+        if (slidesFrame.dataset.loaded !== activeSlidesUrl) {
+          slidesFrame.dataset.loaded = activeSlidesUrl;
+          slidesFrame.src = activeSlidesUrl;
+        }
+      } else {
+        tvStandby.classList.remove("hidden");
+        slidesFrame.classList.add("hidden");
+        if (slidesFrame.dataset.loaded) {
+          delete slidesFrame.dataset.loaded;
+          slidesFrame.removeAttribute("src");
+        }
+      }
       document.getElementById("tv-qr").classList.toggle("hidden", m !== "qr");
       document.getElementById("tv-poll").classList.toggle("hidden", m !== "poll");
       document.getElementById("tv-madlibs-collect").classList.toggle("hidden", m !== "madlibs_collect");
@@ -572,10 +711,32 @@
     // ==================== LOGIQUE VUE INVITÉ ====================
     let guestActiveSlot = null;
     let emojiLocked = false;
+    let selectedAvatarDraft = myAvatar || AVATARS[0];
+
+    async function sendGuestPresence() {
+      if (!myPseudo || !myAvatar) return;
+      try {
+        await setDoc(guestsRef, {
+          [myClientId]: { pseudo: myPseudo, avatar: myAvatar, lastSeen: Date.now() }
+        }, { merge: true });
+      } catch (e) {
+        console.warn("Presence update failed:", e);
+      }
+    }
+
+    function highlightSelectedAvatar(av) {
+      selectedAvatarDraft = av;
+      const chosenEl = document.getElementById("guest-chosen-avatar");
+      if (chosenEl) chosenEl.textContent = av;
+      document.querySelectorAll("#guest-avatar-grid .avatar-btn").forEach(btn => {
+        btn.classList.toggle("selected", btn.textContent === av);
+      });
+    }
 
     if (viewMode === "guest") {
       document.getElementById("guest-view").classList.remove("hidden");
       document.getElementById("guest-hh-ext").href = HAPPENHOOT_URL;
+      document.getElementById("guest-pseudo-input").value = myPseudo;
 
       const grid = document.getElementById("emoji-buttons");
       EMOJIS.forEach(em => {
@@ -599,23 +760,39 @@
       AVATARS.forEach(av => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "avatar-btn" + (av === myAvatar ? " selected" : "");
+        b.className = "avatar-btn" + (av === selectedAvatarDraft ? " selected" : "");
         b.textContent = av;
-        b.onclick = () => {
-          myAvatar = av;
-          avGrid.querySelectorAll(".avatar-btn").forEach(x => x.classList.remove("selected"));
-          b.classList.add("selected");
-        };
+        b.onclick = () => highlightSelectedAvatar(av);
         avGrid.appendChild(b);
       });
+      highlightSelectedAvatar(selectedAvatarDraft);
 
-      const loginAction = () => {
+      document.getElementById("guest-random-avatar").onclick = () => {
+        const randAv = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+        highlightSelectedAvatar(randAv);
+      };
+
+      document.getElementById("guest-pseudo-badge").onclick = () => {
+        if (!myPseudo || !myAvatar) return;
+        editingProfile = !editingProfile;
+        document.getElementById("guest-pseudo-input").value = myPseudo;
+        highlightSelectedAvatar(myAvatar);
+        renderGuest();
+      };
+
+      const loginAction = async () => {
         const val = document.getElementById("guest-pseudo-input").value.trim();
-        if (!val) return;
+        if (!val) {
+          document.getElementById("guest-pseudo-input").focus();
+          return;
+        }
         myPseudo = val;
+        myAvatar = selectedAvatarDraft || AVATARS[0];
+        editingProfile = false;
         localStorage.setItem("mnaga_pseudo", myPseudo);
         localStorage.setItem("mnaga_avatar", myAvatar);
         renderGuest();
+        await sendGuestPresence();
       };
       document.getElementById("guest-login-btn").onclick = loginAction;
       document.getElementById("guest-pseudo-input").onkeydown = (e) => { if (e.key === "Enter") loginAction(); };
@@ -630,6 +807,15 @@
         guestActiveSlot = null;
         pickNextMadLibSlot(false);
       };
+
+      // Présence initiale + battement de cœur toutes les 45s (uniquement si onglet visible)
+      if (myPseudo && myAvatar) sendGuestPresence();
+      setInterval(() => {
+        if (document.visibilityState === "visible" && myPseudo && myAvatar) sendGuestPresence();
+      }, 45000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && myPseudo && myAvatar) sendGuestPresence();
+      });
     }
 
     function pickNextMadLibSlot(forceChange) {
@@ -656,10 +842,11 @@
     }
 
     function renderGuest() {
-      document.getElementById("guest-pseudo-badge").textContent = myPseudo ? `${myAvatar} ${myPseudo}` : "Invité";
-      const loggedIn = Boolean(myPseudo);
-      document.getElementById("guest-login").classList.toggle("hidden", loggedIn);
-      if (!loggedIn) {
+      const hasProfile = Boolean(myPseudo && myAvatar);
+      document.getElementById("guest-pseudo-badge").textContent = hasProfile ? `${myAvatar} ${myPseudo} ✏️` : "Invité";
+      const showLogin = !hasProfile || editingProfile;
+      document.getElementById("guest-login").classList.toggle("hidden", !showLogin);
+      if (showLogin) {
         ["guest-emojis", "guest-poll", "guest-madlibs", "guest-happenhoot-wrap"].forEach(id => document.getElementById(id).classList.add("hidden"));
         return;
       }
@@ -729,6 +916,81 @@
       };
       window.openTvTab = () => window.open(guestBaseUrl + "?mode=tv", "_blank");
 
+      window.toggleGuestsMenu = () => {
+        document.getElementById("admin-guests-panel").classList.toggle("hidden");
+        renderAdminGuests();
+      };
+
+      window.removeGuestFromList = async (gid) => {
+        await setDoc(guestsRef, { [gid]: deleteField() }, { merge: true });
+      };
+
+      window.clearGuestsList = async () => {
+        if (!confirm("Vider la liste des invités connectés ?")) return;
+        await setDoc(guestsRef, {});
+      };
+
+      window.toggleSlidesManager = () => {
+        document.getElementById("admin-slides-manager").classList.toggle("hidden");
+        renderAdminSlides();
+      };
+
+      window.launchSelectedSlides = async () => {
+        const sel = document.getElementById("admin-slides-select");
+        const url = normalizeGoogleSlidesUrl(sel.value);
+        const match = savedSlides.find(s => normalizeGoogleSlidesUrl(s.url) === url);
+        await setDoc(stateRef, {
+          mode: "slides",
+          slidesUrl: url,
+          slidesTitle: match ? match.title : ""
+        }, { merge: true });
+      };
+
+      window.clearActiveSlides = async () => {
+        document.getElementById("admin-slides-select").value = "";
+        await setDoc(stateRef, {
+          mode: "slides",
+          slidesUrl: "",
+          slidesTitle: ""
+        }, { merge: true });
+      };
+
+      window.addSavedSlide = async () => {
+        const titleInp = document.getElementById("admin-new-slide-title");
+        const urlInp = document.getElementById("admin-new-slide-url");
+        const title = titleInp.value.trim();
+        const url = normalizeGoogleSlidesUrl(urlInp.value);
+        if (!title || !url || !url.startsWith("http")) {
+          alert("Indique un nom et un lien publié Google Slides valide (https://...).");
+          return;
+        }
+        const nextList = [...savedSlides, { id: "s_" + Date.now(), title, url }];
+        await setDoc(savedSlidesRef, { list: nextList });
+        titleInp.value = "";
+        urlInp.value = "";
+        document.getElementById("admin-slides-select").value = url;
+      };
+
+      window.deleteSavedSlide = async (id) => {
+        const target = savedSlides.find(s => s.id === id);
+        if (!target) return;
+        if (!confirm(`Supprimer « ${target.title} » de la liste ?`)) return;
+        const nextList = savedSlides.filter(s => s.id !== id);
+        await setDoc(savedSlidesRef, { list: nextList });
+        if (normalizeGoogleSlidesUrl(currentState.slidesUrl) === normalizeGoogleSlidesUrl(target.url)) {
+          await setDoc(stateRef, { slidesUrl: "", slidesTitle: "" }, { merge: true });
+        }
+      };
+
+      onSnapshot(savedSlidesRef, (snap) => {
+        if (snap.exists() && Array.isArray(snap.data().list)) {
+          savedSlides = snap.data().list;
+        } else {
+          savedSlides = [...DEFAULT_SAVED_SLIDES];
+        }
+        renderAdminSlides();
+      });
+
       window.launchHappenHoot = async () => {
         const hhQuiz = document.getElementById("admin-hh-quiz").value;
         await setDoc(stateRef, { mode: "happenhoot", hhQuiz, hhPin: "" }, { merge: true });
@@ -748,6 +1010,14 @@
           + list.map(q => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.title)} (${q.count} écrans)</option>`).join("");
         if (prev) sel.value = prev;
       });
+
+      onSnapshot(guestsRef, (snap) => {
+        currentGuests = snap.exists() ? snap.data() : {};
+        renderAdminGuests();
+      });
+
+      // Rafraîchit le statut en ligne/veille toutes les 20s côté admin
+      setInterval(() => renderAdminGuests(), 20000);
 
       window.loadPresetPoll = () => {
         const idx = document.getElementById("admin-poll-preset").value;
@@ -780,6 +1050,85 @@
       };
     }
 
+    function renderAdminGuests() {
+      const now = Date.now();
+      const entries = Object.entries(currentGuests)
+        .filter(([, g]) => g && g.pseudo)
+        .map(([id, g]) => ({
+          id,
+          pseudo: g.pseudo,
+          avatar: g.avatar || "🦊",
+          lastSeen: g.lastSeen || 0,
+          online: (now - (g.lastSeen || 0)) < 120000
+        }))
+        .sort((a, b) => Number(b.online) - Number(a.online) || b.lastSeen - a.lastSeen);
+
+      const onlineCount = entries.filter(e => e.online).length;
+      const countEl = document.getElementById("admin-guests-count");
+      const activeEl = document.getElementById("admin-guests-active");
+      const totalEl = document.getElementById("admin-guests-total");
+      const listEl = document.getElementById("admin-guests-list");
+
+      if (countEl) countEl.textContent = onlineCount;
+      if (activeEl) activeEl.textContent = onlineCount;
+      if (totalEl) totalEl.textContent = entries.length;
+      if (!listEl) return;
+
+      if (!entries.length) {
+        listEl.innerHTML = `<span style="color:var(--muted); font-size:0.85rem;">Aucun invité connecté pour le moment.</span>`;
+        return;
+      }
+
+      listEl.innerHTML = entries.map(g => `
+        <span class="guest-chip ${g.online ? "online" : "idle"}">
+          <span>${g.online ? "🟢" : "⚪"}</span>
+          <span>${escapeHtml(g.avatar)}</span>
+          <span>${escapeHtml(g.pseudo)}</span>
+          <button type="button" class="guest-chip-remove" onclick="removeGuestFromList('${escapeHtml(g.id)}')" title="Retirer">✕</button>
+        </span>
+      `).join("");
+    }
+
+    function renderAdminSlides() {
+      const sel = document.getElementById("admin-slides-select");
+      const statusEl = document.getElementById("admin-slides-status");
+      const listEl = document.getElementById("admin-saved-slides-list");
+      const activeUrl = normalizeGoogleSlidesUrl(currentState.slidesUrl || "");
+
+      if (sel) {
+        const prevVal = sel.value;
+        sel.innerHTML = `<option value="">— Aucune présentation (écran d'attente) —</option>`
+          + savedSlides.map(s => {
+              const norm = normalizeGoogleSlidesUrl(s.url);
+              return `<option value="${escapeHtml(norm)}">${escapeHtml(s.title)}</option>`;
+            }).join("");
+        if (prevVal && savedSlides.some(s => normalizeGoogleSlidesUrl(s.url) === prevVal)) {
+          sel.value = prevVal;
+        } else if (activeUrl && savedSlides.some(s => normalizeGoogleSlidesUrl(s.url) === activeUrl)) {
+          sel.value = activeUrl;
+        } else {
+          sel.value = "";
+        }
+      }
+
+      if (statusEl) {
+        statusEl.textContent = activeUrl
+          ? `🟢 Affichée sur la TV : ${currentState.slidesTitle || "Présentation Google Slides"}`
+          : "⚪ Aucune présentation affichée (écran d'attente)";
+      }
+
+      if (listEl) {
+        listEl.innerHTML = savedSlides.length
+          ? savedSlides.map(s => `
+              <div class="saved-slide-item">
+                <span class="saved-slide-title">📽️ ${escapeHtml(s.title)}</span>
+                <button type="button" class="btn-red btn-sm" onclick="deleteSavedSlide('${escapeHtml(s.id)}')" title="Supprimer">🗑️</button>
+              </div>
+            `).join("")
+          : `<p style="font-size:0.82rem; color:var(--muted);">Aucune présentation enregistrée.</p>`;
+      }
+    }
+
     function renderAdmin() {
       document.getElementById("admin-current-mode").textContent = "Mode : " + (currentState.mode || "slides");
       let filled = 0;
@@ -796,6 +1145,8 @@
           ? `🟢 Salle active — PIN : ${currentState.hhPin} (invités connectés automatiquement)`
           : (currentState.mode === "happenhoot" ? "⏳ Ouverture de la salle sur la TV..." : "");
       }
+      renderAdminGuests();
+      renderAdminSlides();
     }
 
     function renderAdminEditor() {
@@ -825,6 +1176,9 @@
       else if (viewMode === "admin") renderAdmin();
       else renderGuest();
     }
+
+    // Affichage immédiat (sans attendre le premier retour Firestore)
+    refreshAll();
 
     onSnapshot(stateRef, (snap) => {
       if (snap.exists()) currentState = snap.data();
