@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Make Nouvel An Great Again — Interactive v1.5</title>
+  <title>Make Nouvel An Great Again — Interactive v1.6</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -186,7 +186,7 @@
     <div id="tv-standby" class="tv-standby">
       <div class="tv-standby-inner">
         <div style="font-size:3.5rem; margin-bottom:0.8rem;">🎉</div>
-        <h1>HAPPENING 2026</h1>
+        <h1>MAKE NOUVEL AN GREAT AGAIN</h1>
         <p>Aucune présentation sélectionnée — choisissez un Google Slides dans la régie.</p>
       </div>
     </div>
@@ -215,7 +215,7 @@
     <!-- Overlay Mad Libs : Collecte -->
     <div id="tv-madlibs-collect" class="tv-overlay hidden">
       <div class="tv-card">
-        <h1>🎬 Mad Libs de Noël — Collecte secrète</h1>
+        <h1 id="tv-ml-collect-title">🎬 Mad Libs — Collecte secrète</h1>
         <p style="font-size:1.3rem; color:var(--muted);">Remplissez les catégories sur votre téléphone sans le montrer aux autres !</p>
         <div class="progress-track"><div class="progress-fill" id="tv-ml-bar"></div></div>
         <div style="font-size:1.8rem; font-weight:800;" id="tv-ml-counter">0 / 27 mots collectés</div>
@@ -227,7 +227,7 @@
     <div id="tv-madlibs-show" class="tv-overlay hidden">
       <div class="tv-card script-card">
         <div class="script-header">
-          <h1 style="font-size:1.8rem; margin:0;">🎄 Téléfilm de Noël — Scène Finale</h1>
+          <h1 id="tv-ml-show-title" style="font-size:1.8rem; margin:0;">🎬 Mad Libs</h1>
           <div style="display:flex; gap:8px;">
             <button class="btn-dark" onclick="changeFontSize(-2)">A-</button>
             <button class="btn-dark" onclick="changeFontSize(2)">A+</button>
@@ -246,7 +246,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.5</span></strong>
+      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.6</span></strong>
       <button type="button" class="badge badge-btn" id="guest-pseudo-badge" title="Modifier mon pseudo ou mon avatar">Invité</button>
     </div>
 
@@ -281,7 +281,7 @@
     <!-- Mode Mad Libs Collecte -->
     <div id="guest-madlibs" class="panel hidden">
       <span class="badge" id="guest-ml-progress">0 / 27</span>
-      <h2 style="margin-top:0.6rem;">🎬 Mot secret pour le Mad Libs</h2>
+      <h2 id="guest-ml-title" style="margin-top:0.6rem;">🎬 Mot secret pour le Mad Libs</h2>
       <div id="guest-ml-form">
         <p id="guest-ml-prompt" style="font-size:1.15rem; font-weight:700; margin-bottom:0.8rem;"></p>
         <input id="guest-ml-input" placeholder="Ta réponse secrète..." autocomplete="off" />
@@ -292,7 +292,7 @@
       </div>
       <div id="guest-ml-done" class="hidden" style="text-align:center; padding:1rem 0;">
         <div style="font-size:2.5rem;">✅</div>
-        <p style="margin-top:0.5rem; font-weight:700;">Les 27 mots sont prêts ! Regardez la TV 🎬</p>
+        <p id="guest-ml-done-text" style="margin-top:0.5rem; font-weight:700;">Tous les mots sont prêts ! Regardez la TV 🎬</p>
       </div>
     </div>
 
@@ -314,7 +314,7 @@
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div class="admin-topbar">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.5</span></strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.6</span></strong>
       <div class="admin-topbar-right">
         <button type="button" class="badge badge-btn" id="admin-guests-toggle" onclick="toggleGuestsMenu()" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">
           👥 Connectés (<span id="admin-guests-count">0</span>)
@@ -400,16 +400,36 @@
 
     <!-- Contrôle Mad Libs -->
     <div class="panel">
-      <h2>🎬 Mad Libs de Noël (<span id="admin-ml-count">0</span>/27)</h2>
-      <div class="btn-grid" style="margin-bottom:0.7rem;">
+      <h2>🎬 Mad Libs (<span id="admin-ml-count">0</span>/<span id="admin-ml-total">27</span>)</h2>
+      <select id="admin-ml-select" onchange="selectMadLibsScenario()"></select>
+      <div class="btn-grid" style="margin-bottom:0.65rem;">
         <button class="btn-accent" onclick="setMode('madlibs_collect')">🕵️ Collecte secrète</button>
         <button class="btn-green" onclick="setMode('madlibs_show')">📜 Afficher le script</button>
       </div>
-      <div class="btn-grid">
-        <button class="btn-dark" onclick="toggleAdminSlots()">✏️ Voir / éditer les 27 mots</button>
-        <button class="btn-red" onclick="resetMadLibs()">🔄 Tout effacer</button>
+      <div class="btn-grid" style="margin-bottom:0.65rem;">
+        <button class="btn-dark" onclick="toggleAdminSlots()">✏️ Voir / éditer les mots</button>
+        <button class="btn-red" onclick="resetMadLibs()">🔄 Effacer les mots</button>
       </div>
+      <button type="button" class="btn-dark btn-sm" style="width:100%;" onclick="toggleMadLibsManager()">📝 Créer / modifier un scénario</button>
+
       <div id="admin-ml-editor" class="hidden" style="margin-top:1rem; max-height:360px; overflow-y:auto;"></div>
+
+      <div id="admin-ml-manager" class="hidden" style="margin-top:0.9rem; padding-top:0.9rem; border-top:1px solid var(--border);">
+        <div class="btn-grid" style="margin-bottom:0.7rem;">
+          <button type="button" class="btn-dark btn-sm" onclick="editCurrentMadLibsScenario()">✏️ Charger l'actuel</button>
+          <button type="button" class="btn-dark btn-sm" onclick="newMadLibsScenarioForm()">➕ Nouveau scénario</button>
+        </div>
+        <input id="admin-ml-tpl-title" placeholder="Titre (ex : Téléfilm de Noël, Discours de minuit...)" maxlength="80" />
+        <label style="display:block; font-size:0.8rem; color:var(--muted); margin-bottom:0.3rem;">Catégories à demander aux invités (1 par ligne, numérotées automatiquement 1, 2, 3...) :</label>
+        <textarea id="admin-ml-tpl-prompts" rows="6" placeholder="Un prénom féminin&#10;Un moyen de transport (masculin)&#10;Un plat d'hiver..."></textarea>
+        <label style="display:block; font-size:0.8rem; color:var(--muted); margin-bottom:0.3rem;">Texte de la scène (utilisez [1], [2], [3]... ; **gras** et *italique* acceptés) :</label>
+        <textarea id="admin-ml-tpl-body" rows="8" placeholder="**[1]** *(criant)* — Ne monte pas dans ce [2] !"></textarea>
+        <div class="btn-grid">
+          <button type="button" class="btn-green btn-sm" onclick="saveMadLibsScenario()">💾 Enregistrer le scénario</button>
+          <button type="button" class="btn-red btn-sm" onclick="deleteCurrentMadLibsScenario()">🗑️ Supprimer</button>
+        </div>
+        <p id="admin-ml-mgr-status" style="font-size:0.8rem; color:var(--green); margin-top:0.5rem;"></p>
+      </div>
     </div>
   </div>
 
@@ -428,7 +448,7 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.5";
+    const SLIDES_VERSION = "v1.6";
     const DEFAULT_SAVED_SLIDES = [
       {
         id: "mnaga_default",
@@ -482,80 +502,95 @@
       }
     ];
 
-    const MADLIBS_PROMPTS = [
-      "1. Type de voiture (l'héroïne)",
-      "2. Personnage de dessin animé (le héros)",
-      "3. Marque de produit ménager (la complice)",
-      "4. Surnom d'animal de compagnie masculin (le chauffeur)",
-      "5. Une année historique",
-      "6. Un moyen de transport (masculin, sans article)",
-      "7. Une pâtisserie (féminin, sans article)",
-      "8. Un animal exotique",
-      "9. Un vêtement ou accessoire (féminin, sans article)",
-      "10. Un commerce ou un lieu (féminin, sans article)",
-      "11. Un instrument de musique (masculin, sans article)",
-      "12. Un magasin bon marché (féminin, sans article)",
-      "13. Des animaux marins au pluriel (sans article)",
-      "14. Un signe astrologique (sans article)",
-      "15. Un super-héros de cinéma (ou prénom masculin)",
-      "16. Un métier (masculin, sans article)",
-      "17. Un slogan publicitaire célèbre",
-      "18. Un plat ou aliment au pluriel (sans article)",
-      "19. Un verbe à l'infinitif (action physique ou sonore)",
-      "20. Un plat d'hiver (masculin, sans article)",
-      "21. Un rayon de supermarché (masculin, sans article)",
-      "22. Des insectes au pluriel (sans article)",
-      "23. Un lieu imaginaire",
-      "24. Un jeu de société (sans article)",
-      "25. Un objet que l'on porte sur soi (sans article)",
-      "26. Un vêtement (sans article)",
-      "27. Un jour férié (sans article)"
+    const DEFAULT_MADLIBS_TEMPLATES = [
+      {
+        id: "noel_default",
+        title: "🎄 Téléfilm de Noël — Scène Finale",
+        prompts: [
+          "Type de voiture (l'héroïne)",
+          "Personnage de dessin animé (le héros)",
+          "Marque de produit ménager (la complice)",
+          "Surnom d'animal de compagnie masculin (le chauffeur)",
+          "Une année historique",
+          "Un moyen de transport (masculin, sans article)",
+          "Une pâtisserie (féminin, sans article)",
+          "Un animal exotique",
+          "Un vêtement ou accessoire (féminin, sans article)",
+          "Un commerce ou un lieu (féminin, sans article)",
+          "Un instrument de musique (masculin, sans article)",
+          "Un magasin bon marché (féminin, sans article)",
+          "Des animaux marins au pluriel (sans article)",
+          "Un signe astrologique (sans article)",
+          "Un super-héros de cinéma (ou prénom masculin)",
+          "Un métier (masculin, sans article)",
+          "Un slogan publicitaire célèbre",
+          "Un plat ou aliment au pluriel (sans article)",
+          "Un verbe à l'infinitif (action physique ou sonore)",
+          "Un plat d'hiver (masculin, sans article)",
+          "Un rayon de supermarché (masculin, sans article)",
+          "Des insectes au pluriel (sans article)",
+          "Un lieu imaginaire",
+          "Un jeu de société (sans article)",
+          "Un objet que l'on porte sur soi (sans article)",
+          "Un vêtement (sans article)",
+          "Un jour férié (sans article)"
+        ],
+        template: `*Note pour les comédiens : jouez la scène avec le plus grand sérieux, comme un vrai téléfilm de Noël de TF1.*
+**EXT. PLACE DU VILLAGE – NUIT (23H55)**
+*La neige tombe à gros flocons sur la petite place illuminée par un immense sapin. Un(e) [6] est garé(e), moteur allumé. [4] charge la grosse valise de [1] dans le coffre.*
+**[4]** *(refermant le coffre)* — Et voilà, Mademoiselle. Bon, je ne veux pas vous presser, mais si on veut attraper le dernier train de [5], il va falloir…
+*Soudain, des cris retentissent au bout de la rue. [2] surgit en courant, talonné par [3].*
+**[2]** *(criant)* — [1] ! Attends ! Ne monte pas dans ce [6] !
+**[3]** *(criant derrière lui)* — [2], ralentis, j'ai failli me casser une [7] ! [1], attends !
+**[4]** *(souriant, ravi du spectacle)* — Ah ! Enfin ! Je savais bien que je ne devais pas passer la seconde trop vite.
+**[1]** *(stupéfaite)* — [2] ? [3] ? Qu'est-ce que vous faites là tous les deux ? [2], il fait un froid de [8], tu n'as même pas mis de [9] !
+**[2]** *(haletant, lui tendant l'objet)* — C'est parce que… j'avais la tienne. Tu l'as oubliée à la [10].
+**[3]** *(reprenant son souffle)* — Et moi je lui ai couru après pour lui dire qu'il avait oublié son [25], son [26], et accessoirement son [11].
+**[1]** *(un peu froide, sur la défensive)* — Écoutez, c'est très gentil de vous être déplacés, vraiment, mais vous n'avez pas à vous justifier. Tout à l'heure, devant la [12], je vous ai vus tous les deux… Je comprends. Vous êtes d'ici, vous avez une histoire, et moi je ne suis que la fille de [23] qui débarque en décembre avec ses [13] et ses talons inadaptés.
+**[4]** *(s'avançant un peu)* — Oh là, attendez, c'est un quiproquo de fin de troisième acte, ça ! Je connais par cœur. Laissez-le parler, Mademoiselle !
+**[3]** *(se redressant, agitant un dossier)* — Merci, [4] ! [1], je suis [14] ! Et je suis accessoirement mariée depuis six ans à [15], le [16] !
+*Un silence.*
+**[1]** — Quoi ? Mais… vous vous teniez dans les bras devant la [12] !
+**[2]** — Parce qu'elle venait de m'annoncer que le rachat de la [10] avait été annulé ! Ton patron a retiré son offre ce matin !
+**[3]** — Et j'ai même l'acte officiel ici, signé et tamponné ! Je te jure que je ne saute pas au cou de tous mes clients, mais là, on venait de sauver la meilleure [10] du canton.
+**[1]** *(baissant les yeux, un petit sourire en coin)* — Oui… je sais.
+**[2]** *(fronçant les sourcils)* — Tu sais ?
+**[1]** — J'ai appelé mon patron à l'aube. Je lui ai dit que mon rapport était négatif, que le village n'était pas rentable… et j'ai démissionné.
+**[4]** *(sifflant d'admiration)* — Alors là, [17] ! Ça, c'est du grand [27].
+**[2]** *(bouche bée, faisant un pas vers elle)* — Tu as quitté ton poste pour sauver ma [10] ?
+**[1]** — Ne te flatte pas trop, je l'ai surtout fait pour sauver tes [18]. *(Sa voix se brise légèrement.)* Et quand je suis revenue te le dire et que je t'ai vu avec [3], j'ai cru que… que ma place n'était plus ici.
+**[3]** *(donnant un léger coup de coude à [2])* — Bon, [2], c'est maintenant que tu dis le truc que tu as répété tout le long de la rue. Et sans [19], s'il te plaît.
+**[2]** *(prenant une grande inspiration, s'approchant de [1])* — [1], depuis que tu es arrivée ici il y a deux semaines, tu as mis un bazar monstre dans ma vie. Tu as critiqué mon [20], tu as failli mettre le feu au [21], et tu m'as fait aimer les [22] que je détestais depuis vingt ans.
+**[1]** *(riant à travers une larme)* — C'est censé être une déclaration ou un acte d'accusation ?
+**[2]** — C'est ma façon maladroite de te dire que je n'ai aucune envie de te voir monter dans ce [6]. [23] a déjà tout ce qu'il lui faut. Moi, il me manque toi.
+*Le silence retombe. [1] regarde [2], puis se tourne vers [4].*
+**[1]** — [4]… je suis vraiment désolée, je vais vous payer la course, mais je crois que je vais rater mon train.
+**[4]** *(ouvrant déjà le coffre)* — Gardez votre argent, Mademoiselle ! De toute façon, entre nous, je n'avais même pas mis le compteur. Je sentais bien qu'on n'irait jamais à la gare.
+**[3]** *(souriant, reculant vers le [6])* — Allez, [4], puisque vous êtes là, vous me déposez chez moi ? Je crois qu'on est de trop.
+**[4]** — Avec plaisir, Maître ! *(Clin d'œil au couple.)* Joyeux Noël les amoureux !
+*Le [6] s'éloigne. [2] passe le/la [9] autour du cou de [1].*
+**[1]** — Tu sais que je n'ai plus de travail, plus d'appartement dans un mois, et que je suis nulle en [24] ?
+**[2]** — Ça tombe bien, j'ai besoin de quelqu'un pour gérer les comptes… et pour goûter les [18].
+*Les cloches de l'église sonnent minuit.*
+**[1]** — Joyeux Noël, [2].
+**[2]** — Joyeux Noël, [1].
+*Ils s'embrassent sous la neige. La musique enfle.* **FONDU AU BLANC.**`
+      }
     ];
 
-    function buildMadLibsHtml(words) {
-      const w = (n) => `<span class="ml-word">${escapeHtml(words[n]?.word || `[${n}]`)}</span>`;
-      return `
-        <p class="ml-stage">Note pour les comédiens : jouez la scène avec le plus grand sérieux, comme un vrai téléfilm de Noël de TF1.</p>
-        <p><strong>EXT. PLACE DU VILLAGE – NUIT (23H55)</strong></p>
-        <p class="ml-stage">La neige tombe à gros flocons sur la petite place illuminée par un immense sapin. Un(e) ${w(6)} est garé(e), moteur allumé. ${w(4)} charge la grosse valise de ${w(1)} dans le coffre.</p>
-        <p><strong>${w(4)}</strong> <span class="ml-stage">(refermant le coffre)</span> — Et voilà, Mademoiselle. Bon, je ne veux pas vous presser, mais si on veut attraper le dernier train de ${w(5)}, il va falloir…</p>
-        <p class="ml-stage">Soudain, des cris retentissent au bout de la rue. ${w(2)} surgit en courant, talonné par ${w(3)}.</p>
-        <p><strong>${w(2)}</strong> <span class="ml-stage">(criant)</span> — ${w(1)} ! Attends ! Ne monte pas dans ce ${w(6)} !</p>
-        <p><strong>${w(3)}</strong> <span class="ml-stage">(criant derrière lui)</span> — ${w(2)}, ralentis, j'ai failli me casser une ${w(7)} ! ${w(1)}, attends !</p>
-        <p><strong>${w(4)}</strong> <span class="ml-stage">(souriant, ravi du spectacle)</span> — Ah ! Enfin ! Je savais bien que je ne devais pas passer la seconde trop vite.</p>
-        <p><strong>${w(1)}</strong> <span class="ml-stage">(stupéfaite)</span> — ${w(2)} ? ${w(3)} ? Qu'est-ce que vous faites là tous les deux ? ${w(2)}, il fait un froid de ${w(8)}, tu n'as même pas mis de ${w(9)} !</p>
-        <p><strong>${w(2)}</strong> <span class="ml-stage">(haletant, lui tendant l'objet)</span> — C'est parce que… j'avais la tienne. Tu l'as oubliée à la ${w(10)}.</p>
-        <p><strong>${w(3)}</strong> <span class="ml-stage">(reprenant son souffle)</span> — Et moi je lui ai couru après pour lui dire qu'il avait oublié son ${w(25)}, son ${w(26)}, et accessoirement son ${w(11)}.</p>
-        <p><strong>${w(1)}</strong> <span class="ml-stage">(un peu froide, sur la défensive)</span> — Écoutez, c'est très gentil de vous être déplacés, vraiment, mais vous n'avez pas à vous justifier. Tout à l'heure, devant la ${w(12)}, je vous ai vus tous les deux… Je comprends. Vous êtes d'ici, vous avez une histoire, et moi je ne suis que la fille de ${w(23)} qui débarque en décembre avec ses ${w(13)} et ses talons inadaptés.</p>
-        <p><strong>${w(4)}</strong> <span class="ml-stage">(s'avançant un peu)</span> — Oh là, attendez, c'est un quiproquo de fin de troisième acte, ça ! Je connais par cœur. Laissez-le parler, Mademoiselle !</p>
-        <p><strong>${w(3)}</strong> <span class="ml-stage">(se redressant, agitant un dossier)</span> — Merci, ${w(4)} ! ${w(1)}, je suis ${w(14)} ! Et je suis accessoirement mariée depuis six ans à ${w(15)}, le ${w(16)} !</p>
-        <p class="ml-stage">Un silence.</p>
-        <p><strong>${w(1)}</strong> — Quoi ? Mais… vous vous teniez dans les bras devant la ${w(12)} !</p>
-        <p><strong>${w(2)}</strong> — Parce qu'elle venait de m'annoncer que le rachat de la ${w(10)} avait été annulé ! Ton patron a retiré son offre ce matin !</p>
-        <p><strong>${w(3)}</strong> — Et j'ai même l'acte officiel ici, signé et tamponné ! Je te jure que je ne saute pas au cou de tous mes clients, mais là, on venait de sauver la meilleure ${w(10)} du canton.</p>
-        <p><strong>${w(1)}</strong> <span class="ml-stage">(baissant les yeux, un petit sourire en coin)</span> — Oui… je sais.</p>
-        <p><strong>${w(2)}</strong> <span class="ml-stage">(fronçant les sourcils)</span> — Tu sais ?</p>
-        <p><strong>${w(1)}</strong> — J'ai appelé mon patron à l'aube. Je lui ai dit que mon rapport était négatif, que le village n'était pas rentable… et j'ai démissionné.</p>
-        <p><strong>${w(4)}</strong> <span class="ml-stage">(sifflant d'admiration)</span> — Alors là, ${w(17)} ! Ça, c'est du grand ${w(27)}.</p>
-        <p><strong>${w(2)}</strong> <span class="ml-stage">(bouche bée, faisant un pas vers elle)</span> — Tu as quitté ton poste pour sauver ma ${w(10)} ?</p>
-        <p><strong>${w(1)}</strong> — Ne te flatte pas trop, je l'ai surtout fait pour sauver tes ${w(18)}. <span class="ml-stage">(Sa voix se brise légèrement.)</span> Et quand je suis revenue te le dire et que je t'ai vu avec ${w(3)}, j'ai cru que… que ma place n'était plus ici.</p>
-        <p><strong>${w(3)}</strong> <span class="ml-stage">(donnant un léger coup de coude à ${w(2)})</span> — Bon, ${w(2)}, c'est maintenant que tu dis le truc que tu as répété tout le long de la rue. Et sans ${w(19)}, s'il te plaît.</p>
-        <p><strong>${w(2)}</strong> <span class="ml-stage">(prenant une grande inspiration, s'approchant de ${w(1)})</span> — ${w(1)}, depuis que tu es arrivée ici il y a deux semaines, tu as mis un bazar monstre dans ma vie. Tu as critiqué mon ${w(20)}, tu as failli mettre le feu au ${w(21)}, et tu m'as fait aimer les ${w(22)} que je détestais depuis vingt ans.</p>
-        <p><strong>${w(1)}</strong> <span class="ml-stage">(riant à travers une larme)</span> — C'est censé être une déclaration ou un acte d'accusation ?</p>
-        <p><strong>${w(2)}</strong> — C'est ma façon maladroite de te dire que je n'ai aucune envie de te voir monter dans ce ${w(6)}. ${w(23)} a déjà tout ce qu'il lui faut. Moi, il me manque toi.</p>
-        <p class="ml-stage">Le silence retombe. ${w(1)} regarde ${w(2)}, puis se tourne vers ${w(4)}.</p>
-        <p><strong>${w(1)}</strong> — ${w(4)}… je suis vraiment désolée, je vais vous payer la course, mais je crois que je vais rater mon train.</p>
-        <p><strong>${w(4)}</strong> <span class="ml-stage">(ouvrant déjà le coffre)</span> — Gardez votre argent, Mademoiselle ! De toute façon, entre nous, je n'avais même pas mis le compteur. Je sentais bien qu'on n'irait jamais à la gare.</p>
-        <p><strong>${w(3)}</strong> <span class="ml-stage">(souriant, reculant vers le ${w(6)})</span> — Allez, ${w(4)}, puisque vous êtes là, vous me déposez chez moi ? Je crois qu'on est de trop.</p>
-        <p><strong>${w(4)}</strong> — Avec plaisir, Maître ! <span class="ml-stage">(Clin d'œil au couple.)</span> Joyeux Noël les amoureux !</p>
-        <p class="ml-stage">Le ${w(6)} s'éloigne. ${w(2)} passe le/la ${w(9)} autour du cou de ${w(1)}.</p>
-        <p><strong>${w(1)}</strong> — Tu sais que je n'ai plus de travail, plus d'appartement dans un mois, et que je suis nulle en ${w(24)} ?</p>
-        <p><strong>${w(2)}</strong> — Ça tombe bien, j'ai besoin de quelqu'un pour gérer les comptes… et pour goûter les ${w(18)}.</p>
-        <p class="ml-stage">Les cloches de l'église sonnent minuit.</p>
-        <p><strong>${w(1)}</strong> — Joyeux Noël, ${w(2)}.</p>
-        <p><strong>${w(2)}</strong> — Joyeux Noël, ${w(1)}.</p>
-        <p class="ml-stage">Ils s'embrassent sous la neige. La musique enfle. <strong>FONDU AU BLANC.</strong></p>
-      `;
+    function renderMadLibsTemplateHtml(templateText, words) {
+      const lines = String(templateText || "").split(/\r?\n/).filter(l => l.trim().length > 0);
+      return lines.map(line => {
+        let html = escapeHtml(line);
+        html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        html = html.replace(/\*([^*]+)\*/g, '<span class="ml-stage">$1</span>');
+        html = html.replace(/\[(\d+)\]/g, (_, numStr) => {
+          const n = Number(numStr);
+          const val = words[n]?.word;
+          return `<span class="ml-word">${escapeHtml(val || `[${n}]`)}</span>`;
+        });
+        return `<p>${html}</p>`;
+      }).join("");
     }
 
     function escapeHtml(str) {
@@ -572,16 +607,41 @@
     const hhQuizzesRef = doc(db, COLLECTION, "hh_quizzes");
     const guestsRef = doc(db, COLLECTION, "guests");
     const savedSlidesRef = doc(db, COLLECTION, "saved_slides");
+    const madlibsTemplatesRef = doc(db, COLLECTION, "madlibs_templates");
 
     const params = new URLSearchParams(location.search);
     const viewMode = params.get("mode") || "guest";
     const guestBaseUrl = location.origin + location.pathname;
 
-    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "", slidesUrl: "", slidesTitle: "" };
+    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "", slidesUrl: "", slidesTitle: "", madlibsId: "noel_default" };
     let savedSlides = [...DEFAULT_SAVED_SLIDES];
     let dismissedDefaultSlides = [];
     let currentVotes = {};
-    let currentMadLibs = {};
+    let madlibsTemplates = [...DEFAULT_MADLIBS_TEMPLATES];
+    let dismissedDefaultMadLibs = [];
+    let allMadLibsWords = {};
+    let editingMadLibsTplId = null;
+
+    function getActiveMadLibsTemplate() {
+      const targetId = currentState.madlibsId || (madlibsTemplates[0]?.id || "noel_default");
+      return madlibsTemplates.find(t => t.id === targetId) || madlibsTemplates[0] || DEFAULT_MADLIBS_TEMPLATES[0];
+    }
+
+    function getActiveMadLibsWords() {
+      const tpl = getActiveMadLibsTemplate();
+      if (allMadLibsWords[tpl.id] && typeof allMadLibsWords[tpl.id] === "object") {
+        return allMadLibsWords[tpl.id];
+      }
+      // Compatibilité avec les mots déjà enregistrés en v1.0-v1.5 sur le scénario par défaut
+      if (tpl.id === "noel_default") {
+        const legacy = {};
+        Object.entries(allMadLibsWords).forEach(([k, v]) => {
+          if (/^\d+$/.test(k) && v && v.word) legacy[k] = v;
+        });
+        return legacy;
+      }
+      return {};
+    }
     let currentGuests = {};
     function safeGetStorage(key) {
       try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
@@ -683,7 +743,11 @@
 
       if (m === "poll" && currentState.poll) renderTvPoll();
       if (m === "madlibs_collect") renderTvMadLibsCollect();
-      if (m === "madlibs_show") document.getElementById("tv-ml-script").innerHTML = buildMadLibsHtml(currentMadLibs);
+      if (m === "madlibs_show") {
+        const tpl = getActiveMadLibsTemplate();
+        document.getElementById("tv-ml-show-title").textContent = tpl.title || "🎬 Mad Libs";
+        document.getElementById("tv-ml-script").innerHTML = renderMadLibsTemplateHtml(tpl.template, getActiveMadLibsWords());
+      }
     }
 
     function renderTvPoll() {
@@ -709,15 +773,19 @@
     }
 
     function renderTvMadLibsCollect() {
+      const tpl = getActiveMadLibsTemplate();
+      const words = getActiveMadLibsWords();
+      const total = Math.max(1, (tpl.prompts || []).length);
       let filled = 0;
       let pills = "";
-      for (let i = 1; i <= 27; i++) {
-        const ok = Boolean(currentMadLibs[i]?.word);
+      for (let i = 1; i <= total; i++) {
+        const ok = Boolean(words[i]?.word);
         if (ok) filled++;
         pills += `<span class="slot-pill ${ok ? "done" : ""}">#${i} ${ok ? "✓" : ""}</span>`;
       }
-      document.getElementById("tv-ml-bar").style.width = Math.round((filled / 27) * 100) + "%";
-      document.getElementById("tv-ml-counter").textContent = `${filled} / 27 mots collectés`;
+      document.getElementById("tv-ml-collect-title").textContent = `${tpl.title || "🎬 Mad Libs"} — Collecte secrète`;
+      document.getElementById("tv-ml-bar").style.width = Math.round((filled / total) * 100) + "%";
+      document.getElementById("tv-ml-counter").textContent = `${filled} / ${total} mots collectés`;
       document.getElementById("tv-ml-pills").innerHTML = pills;
     }
 
@@ -814,7 +882,8 @@
         const inp = document.getElementById("guest-ml-input");
         const val = inp.value.trim();
         if (!val || !guestActiveSlot) return;
-        await setDoc(madlibsRef, { [guestActiveSlot]: { word: val, author: myPseudo || "Invité" } }, { merge: true });
+        const tpl = getActiveMadLibsTemplate();
+        await setDoc(madlibsRef, { [tpl.id]: { [guestActiveSlot]: { word: val, author: myPseudo || "Invité" } } }, { merge: true });
         inp.value = "";
         guestActiveSlot = null;
         pickNextMadLibSlot(false);
@@ -831,16 +900,22 @@
     }
 
     function pickNextMadLibSlot(forceChange) {
+      const tpl = getActiveMadLibsTemplate();
+      const prompts = tpl.prompts || [];
+      const total = prompts.length;
+      const words = getActiveMadLibsWords();
       const missing = [];
-      for (let i = 1; i <= 27; i++) {
-        if (!currentMadLibs[i]?.word) missing.push(i);
+      for (let i = 1; i <= total; i++) {
+        if (!words[i]?.word) missing.push(i);
       }
-      const filled = 27 - missing.length;
-      document.getElementById("guest-ml-progress").textContent = `${filled} / 27 remplis`;
+      const filled = total - missing.length;
+      document.getElementById("guest-ml-title").textContent = tpl.title || "🎬 Mot secret pour le Mad Libs";
+      document.getElementById("guest-ml-progress").textContent = `${filled} / ${total} remplis`;
 
-      if (missing.length === 0) {
+      if (total === 0 || missing.length === 0) {
         document.getElementById("guest-ml-form").classList.add("hidden");
         document.getElementById("guest-ml-done").classList.remove("hidden");
+        document.getElementById("guest-ml-done-text").textContent = `Les ${total} mots sont prêts ! Regardez la TV 🎬`;
         return;
       }
       document.getElementById("guest-ml-form").classList.remove("hidden");
@@ -850,7 +925,7 @@
         const pool = (forceChange && missing.length > 1) ? missing.filter(x => x !== guestActiveSlot) : missing;
         guestActiveSlot = pool[Math.floor(Math.random() * pool.length)];
       }
-      document.getElementById("guest-ml-prompt").textContent = MADLIBS_PROMPTS[guestActiveSlot - 1];
+      document.getElementById("guest-ml-prompt").textContent = `${guestActiveSlot}. ${prompts[guestActiveSlot - 1]}`;
     }
 
     function renderGuest() {
@@ -1064,14 +1139,91 @@
         await setDoc(votesRef, {});
       };
 
+      window.selectMadLibsScenario = async () => {
+        const sel = document.getElementById("admin-ml-select");
+        if (!sel || !sel.value) return;
+        await setDoc(stateRef, { madlibsId: sel.value }, { merge: true });
+      };
+
       window.resetMadLibs = async () => {
-        if (!confirm("Effacer les 27 mots du Mad Libs ?")) return;
-        await setDoc(madlibsRef, {});
+        const tpl = getActiveMadLibsTemplate();
+        if (!confirm(`Effacer tous les mots collectés pour « ${tpl.title} » ?`)) return;
+        const patch = { [tpl.id]: {} };
+        if (tpl.id === "noel_default") {
+          Object.keys(allMadLibsWords).forEach(k => { if (/^\d+$/.test(k)) patch[k] = deleteField(); });
+        }
+        await setDoc(madlibsRef, patch, { merge: true });
       };
 
       window.toggleAdminSlots = () => {
         document.getElementById("admin-ml-editor").classList.toggle("hidden");
         renderAdminEditor();
+      };
+
+      window.toggleMadLibsManager = () => {
+        const mgr = document.getElementById("admin-ml-manager");
+        mgr.classList.toggle("hidden");
+        if (!mgr.classList.contains("hidden") && editingMadLibsTplId === null) {
+          editCurrentMadLibsScenario();
+        }
+      };
+
+      window.editCurrentMadLibsScenario = () => {
+        const tpl = getActiveMadLibsTemplate();
+        editingMadLibsTplId = tpl.id;
+        document.getElementById("admin-ml-tpl-title").value = tpl.title || "";
+        document.getElementById("admin-ml-tpl-prompts").value = (tpl.prompts || []).join("\n");
+        document.getElementById("admin-ml-tpl-body").value = tpl.template || "";
+        document.getElementById("admin-ml-mgr-status").textContent = `Édition de « ${tpl.title} »`;
+      };
+
+      window.newMadLibsScenarioForm = () => {
+        editingMadLibsTplId = "";
+        document.getElementById("admin-ml-tpl-title").value = "";
+        document.getElementById("admin-ml-tpl-prompts").value = "";
+        document.getElementById("admin-ml-tpl-body").value = "";
+        document.getElementById("admin-ml-mgr-status").textContent = "Nouveau scénario prêt à être créé.";
+      };
+
+      window.saveMadLibsScenario = async () => {
+        const title = document.getElementById("admin-ml-tpl-title").value.trim();
+        const prompts = document.getElementById("admin-ml-tpl-prompts").value
+          .split(/\r?\n/)
+          .map(s => s.trim().replace(/^\d+[.)\-:]\s*/, ""))
+          .filter(Boolean);
+        const template = document.getElementById("admin-ml-tpl-body").value.trim();
+        if (!title || !prompts.length || !template) {
+          alert("Indique un titre, au moins 1 catégorie et le texte de la scène.");
+          return;
+        }
+        const id = editingMadLibsTplId || ("ml_" + Date.now());
+        const updated = { id, title, prompts, template };
+        const exists = madlibsTemplates.some(t => t.id === id);
+        const nextList = exists
+          ? madlibsTemplates.map(t => t.id === id ? updated : t)
+          : [...madlibsTemplates, updated];
+        editingMadLibsTplId = id;
+        await setDoc(madlibsTemplatesRef, { list: nextList, dismissedIds: dismissedDefaultMadLibs });
+        await setDoc(stateRef, { madlibsId: id }, { merge: true });
+        document.getElementById("admin-ml-mgr-status").textContent = `✅ Scénario « ${title} » enregistré (${prompts.length} catégories) !`;
+      };
+
+      window.deleteCurrentMadLibsScenario = async () => {
+        const tpl = getActiveMadLibsTemplate();
+        if (madlibsTemplates.length <= 1) {
+          alert("Il doit rester au moins un scénario de Mad Libs.");
+          return;
+        }
+        if (!confirm(`Supprimer le scénario « ${tpl.title} » ?`)) return;
+        const nextList = madlibsTemplates.filter(t => t.id !== tpl.id);
+        const isDef = DEFAULT_MADLIBS_TEMPLATES.some(d => d.id === tpl.id);
+        const nextDismissed = isDef && !dismissedDefaultMadLibs.includes(tpl.id)
+          ? [...dismissedDefaultMadLibs, tpl.id]
+          : dismissedDefaultMadLibs;
+        await setDoc(madlibsTemplatesRef, { list: nextList, dismissedIds: nextDismissed });
+        await setDoc(stateRef, { madlibsId: nextList[0].id }, { merge: true });
+        editingMadLibsTplId = null;
+        document.getElementById("admin-ml-mgr-status").textContent = "Scénario supprimé.";
       };
     }
 
@@ -1156,9 +1308,18 @@
 
     function renderAdmin() {
       document.getElementById("admin-current-mode").textContent = "Mode : " + (currentState.mode || "slides");
+      const tpl = getActiveMadLibsTemplate();
+      const words = getActiveMadLibsWords();
+      const total = (tpl.prompts || []).length;
       let filled = 0;
-      for (let i = 1; i <= 27; i++) if (currentMadLibs[i]?.word) filled++;
+      for (let i = 1; i <= total; i++) if (words[i]?.word) filled++;
       document.getElementById("admin-ml-count").textContent = filled;
+      document.getElementById("admin-ml-total").textContent = total;
+      const mlSel = document.getElementById("admin-ml-select");
+      if (mlSel) {
+        mlSel.innerHTML = madlibsTemplates.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)} (${(t.prompts || []).length} mots)</option>`).join("");
+        mlSel.value = tpl.id;
+      }
       if (!document.getElementById("admin-ml-editor").classList.contains("hidden")) renderAdminEditor();
 
       const remoteBtn = document.getElementById("admin-hh-remote-btn");
@@ -1176,9 +1337,11 @@
 
     function renderAdminEditor() {
       const container = document.getElementById("admin-ml-editor");
-      container.innerHTML = MADLIBS_PROMPTS.map((label, idx) => {
+      const tpl = getActiveMadLibsTemplate();
+      const words = getActiveMadLibsWords();
+      container.innerHTML = (tpl.prompts || []).map((label, idx) => {
         const n = idx + 1;
-        const val = currentMadLibs[n]?.word || "";
+        const val = words[n]?.word || "";
         return `
           <div class="admin-slot-row">
             <span style="min-width:26px; color:var(--accent); font-weight:700;">#${n}</span>
@@ -1189,8 +1352,8 @@
         inp.onchange = async () => {
           const slot = inp.dataset.slot;
           const val = inp.value.trim();
-          if (val) await setDoc(madlibsRef, { [slot]: { word: val, author: "Admin" } }, { merge: true });
-          else await setDoc(madlibsRef, { [slot]: deleteField() }, { merge: true });
+          if (val) await setDoc(madlibsRef, { [tpl.id]: { [slot]: { word: val, author: "Admin" } } }, { merge: true });
+          else await setDoc(madlibsRef, { [tpl.id]: { [slot]: deleteField() } }, { merge: true });
         };
       });
     }
@@ -1214,7 +1377,23 @@
       refreshAll();
     });
     onSnapshot(madlibsRef, (snap) => {
-      currentMadLibs = snap.exists() ? snap.data() : {};
+      allMadLibsWords = snap.exists() ? snap.data() : {};
+      refreshAll();
+    });
+    onSnapshot(madlibsTemplatesRef, (snap) => {
+      if (snap.exists() && Array.isArray(snap.data().list) && snap.data().list.length) {
+        const data = snap.data();
+        const storedList = data.list;
+        dismissedDefaultMadLibs = Array.isArray(data.dismissedIds) ? data.dismissedIds : [];
+        const existingIds = new Set(storedList.map(t => t.id));
+        const missingDefaults = DEFAULT_MADLIBS_TEMPLATES.filter(d =>
+          !dismissedDefaultMadLibs.includes(d.id) && !existingIds.has(d.id)
+        );
+        madlibsTemplates = [...storedList, ...missingDefaults];
+      } else {
+        dismissedDefaultMadLibs = [];
+        madlibsTemplates = [...DEFAULT_MADLIBS_TEMPLATES];
+      }
       refreshAll();
     });
   </script>
