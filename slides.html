@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Make Nouvel An Great Again — Interactive v1.1</title>
+  <title>Make Nouvel An Great Again — Interactive v1.2</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -112,6 +112,9 @@
     /* Emojis Invité */
     .emoji-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; }
     .emoji-btn { font-size: 2rem; padding: 1rem 0; background: rgba(255,255,255,0.08); border-radius: 16px; }
+    .avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.45rem; max-height: 155px; overflow-y: auto; margin-bottom: 0.85rem; padding: 4px; }
+    .avatar-btn { font-size: 1.55rem; padding: 0.45rem 0; background: rgba(255,255,255,0.08); border: 2px solid transparent; border-radius: 12px; }
+    .avatar-btn.selected { border-color: var(--accent); background: rgba(245,158,11,0.25); }
 
     /* Vote Invité */
     .vote-option-btn {
@@ -192,7 +195,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.1</span></strong>
+      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.2</span></strong>
       <span class="badge" id="guest-pseudo-badge">Invité</span>
     </div>
 
@@ -201,6 +204,8 @@
       <h2>Bienvenue !</h2>
       <p style="color:var(--muted); margin-bottom:0.8rem;">Entre ton prénom ou pseudo une seule fois pour la soirée :</p>
       <input id="guest-pseudo-input" placeholder="Ex : Gautier, Chloé, Jérôme..." maxlength="24" />
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:0.5rem;">Choisis ton avatar animal :</p>
+      <div class="avatar-grid" id="guest-avatar-grid"></div>
       <button class="btn-accent btn-full" id="guest-login-btn">C'est parti !</button>
     </div>
 
@@ -255,7 +260,7 @@
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.1</span></strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.2</span></strong>
       <span class="badge" id="admin-current-mode">Mode : slides</span>
     </div>
 
@@ -329,11 +334,12 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.1";
+    const SLIDES_VERSION = "v1.2";
     const SLIDES_EMBED_URL = "https://docs.google.com/presentation/d/e/2PACX-1vSFPflrxliOjfTtjjxUNygk05HjgRzNuQ-RbzObFCEaW9CFJuxBg0AKNk2VNqjzxoXIzrsDRmdfLihK/embed?start=false&loop=false&delayms=3000&rm=minimal";
     const HAPPENHOOT_URL = "./index.html";
     const COLLECTION = "happening_2026";
     const EMOJIS = ["😂", "👏", "🔥", "🎉", "🥂", "😱", "❤️", "👎"];
+    const AVATARS = ["🦊","🐼","🦁","🐸","🐙","🦄","🐶","🐱","🐻","🐨","🐯","🐵","🐧","🦉","🦖","🐝","🦋","🐢","🦈","🐳","🦝","🦥","🐉","🦩"];
 
     const POLL_PRESETS = [
       {
@@ -454,6 +460,7 @@
     let myClientId = localStorage.getItem("mnaga_id") || ("u_" + Math.random().toString(36).slice(2, 10));
     localStorage.setItem("mnaga_id", myClientId);
     let myPseudo = localStorage.getItem("mnaga_pseudo") || "";
+    let myAvatar = localStorage.getItem("mnaga_avatar") || AVATARS[0];
 
     // ==================== LOGIQUE VUE TV ====================
     if (viewMode === "tv") {
@@ -588,11 +595,26 @@
         grid.appendChild(b);
       });
 
+      const avGrid = document.getElementById("guest-avatar-grid");
+      AVATARS.forEach(av => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "avatar-btn" + (av === myAvatar ? " selected" : "");
+        b.textContent = av;
+        b.onclick = () => {
+          myAvatar = av;
+          avGrid.querySelectorAll(".avatar-btn").forEach(x => x.classList.remove("selected"));
+          b.classList.add("selected");
+        };
+        avGrid.appendChild(b);
+      });
+
       const loginAction = () => {
         const val = document.getElementById("guest-pseudo-input").value.trim();
         if (!val) return;
         myPseudo = val;
         localStorage.setItem("mnaga_pseudo", myPseudo);
+        localStorage.setItem("mnaga_avatar", myAvatar);
         renderGuest();
       };
       document.getElementById("guest-login-btn").onclick = loginAction;
@@ -634,7 +656,7 @@
     }
 
     function renderGuest() {
-      document.getElementById("guest-pseudo-badge").textContent = myPseudo || "Invité";
+      document.getElementById("guest-pseudo-badge").textContent = myPseudo ? `${myAvatar} ${myPseudo}` : "Invité";
       const loggedIn = Boolean(myPseudo);
       document.getElementById("guest-login").classList.toggle("hidden", loggedIn);
       if (!loggedIn) {
@@ -658,7 +680,7 @@
       if (m === "happenhoot") {
         hhWrap.classList.remove("hidden");
         if (currentState.hhPin) {
-          const targetUrl = `${HAPPENHOOT_URL}?pin=${encodeURIComponent(currentState.hhPin)}&pseudo=${encodeURIComponent(myPseudo)}&autojoin=1`;
+          const targetUrl = `${HAPPENHOOT_URL}?pin=${encodeURIComponent(currentState.hhPin)}&pseudo=${encodeURIComponent(myPseudo)}&avatar=${encodeURIComponent(myAvatar)}&autojoin=1`;
           document.getElementById("guest-hh-ext").href = targetUrl;
           hhWait.classList.add("hidden");
           hhFrame.classList.remove("hidden");
