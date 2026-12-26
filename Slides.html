@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Make Nouvel An Great Again — Interactive</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: rgba(18, 25, 43, 0.92);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #f59e0b;
+      --accent2: #ec4899;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+    .hidden { display: none !important; }
+
+    /* ================= VUE TV ================= */
+    #tv-view { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
+    #slides-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; z-index: 1; }
+    #emoji-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+    .floating-emoji {
+      position: absolute; bottom: -60px; font-size: 3.2rem;
+      animation: floatUp 3.2s cubic-bezier(.2,.8,.3,1) forwards;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.6) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; transform: translateY(-15vh) scale(1.15) rotate(-8deg); }
+      80% { opacity: 1; }
+      100% { transform: translateY(-105vh) scale(0.95) rotate(12deg); opacity: 0; }
+    }
+
+    .tv-overlay {
+      position: absolute; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center; padding: 2rem;
+      background: rgba(8, 12, 24, 0.82); backdrop-filter: blur(10px);
+    }
+    .tv-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+      padding: 2.5rem; max-width: 960px; width: 100%;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6); text-align: center;
+    }
+    .tv-card h1 { font-size: 2.4rem; margin-bottom: 1rem; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    #qr-box { background: #fff; padding: 20px; border-radius: 20px; display: inline-block; margin: 1.2rem 0; }
+    .qr-url { font-size: 1.25rem; color: var(--muted); word-break: break-all; }
+
+    /* Sondage TV */
+    .poll-bars { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; text-align: left; }
+    .poll-row { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 0.9rem 1.2rem; position: relative; overflow: hidden; }
+    .poll-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--blue), var(--accent2)); opacity: 0.35; transition: width 0.4s ease; }
+    .poll-row-content { position: relative; z-index: 2; display: flex; justify-content: space-between; font-size: 1.35rem; font-weight: 600; }
+
+    /* Mad Libs TV */
+    .progress-track { width: 100%; height: 26px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin: 1.5rem 0; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); width: 0%; transition: width 0.4s ease; }
+    .slot-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 1rem; }
+    .slot-pill { padding: 6px 12px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; background: rgba(255,255,255,0.08); color: var(--muted); }
+    .slot-pill.done { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; border: 1px solid #10b981; }
+
+    #tv-madlibs-show { align-items: stretch; padding: 1.5rem; }
+    .script-card {
+      max-width: 1150px; text-align: left; display: flex; flex-direction: column;
+      height: 100%; padding: 2rem; overflow: hidden;
+    }
+    .script-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-shrink: 0; }
+    .script-body {
+      overflow-y: auto; flex: 1; padding-right: 1rem; line-height: 1.75; font-size: 1.35rem;
+      color: #e2e8f0;
+    }
+    .script-body p { margin-bottom: 0.9rem; }
+    .ml-word {
+      background: rgba(245, 158, 11, 0.22); color: #fde68a; border-bottom: 2px solid var(--accent);
+      padding: 1px 7px; border-radius: 6px; font-weight: 700;
+    }
+    .ml-stage { color: #94a3b8; font-style: italic; }
+
+    /* HappenHoot TV */
+    #tv-happenhoot { padding: 0; background: #000; }
+    #tv-happenhoot iframe { width: 100%; height: 100%; border: none; }
+
+    /* ================= VUE INVITÉ & ADMIN ================= */
+    .mobile-shell { max-width: 560px; margin: 0 auto; padding: 1.25rem; min-height: 100vh; display: flex; flex-direction: column; gap: 1rem; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 1.25rem; }
+    .panel h2 { font-size: 1.2rem; margin-bottom: 0.8rem; color: var(--accent); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: rgba(59,130,246,0.2); color: #93c5fd; }
+
+    input, textarea, select {
+      width: 100%; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: #fff; font-size: 1rem; margin-bottom: 0.7rem;
+    }
+    button {
+      border: none; border-radius: 12px; padding: 0.85rem 1.1rem; font-size: 1rem; font-weight: 700;
+      cursor: pointer; color: #fff; background: var(--blue); transition: transform 0.1s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-accent { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+    .btn-green { background: var(--green); }
+    .btn-dark { background: rgba(255,255,255,0.12); }
+    .btn-red { background: #ef4444; }
+    .btn-full { width: 100%; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+
+    /* Emojis Invité */
+    .emoji-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; }
+    .emoji-btn { font-size: 2rem; padding: 1rem 0; background: rgba(255,255,255,0.08); border-radius: 16px; }
+
+    /* Vote Invité */
+    .vote-option-btn {
+      width: 100%; text-align: left; padding: 1rem 1.2rem; margin-bottom: 0.65rem;
+      background: rgba(255,255,255,0.08); border: 2px solid transparent;
+    }
+    .vote-option-btn.selected { border-color: var(--accent); background: rgba(245,158,11,0.2); }
+
+    /* HappenHoot Invité */
+    #guest-happenhoot-wrap { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; flex-direction: column; }
+    #guest-happenhoot-wrap iframe { flex: 1; width: 100%; border: none; }
+    .hh-topbar { background: #111827; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+    .hh-topbar a { color: var(--accent); text-decoration: none; font-weight: 700; }
+
+    /* Admin helpers */
+    .admin-slot-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
+    .admin-slot-row input { margin-bottom: 0; padding: 0.45rem 0.6rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. VUE TV (?mode=tv) ==================== -->
+  <div id="tv-view" class="hidden">
+    <iframe id="slides-frame" allowfullscreen="true" mozallowfullscreen="true" webkitallowfullscreen="true"></iframe>
+    <div id="emoji-layer"></div>
+
+    <!-- Overlay QR Code -->
+    <div id="tv-qr" class="tv-overlay hidden">
+      <div class="tv-card">
+        <h1>MAKE NOUVEL AN GREAT AGAIN</h1>
+        <p style="font-size:1.3rem; color:var(--muted);">Scannez le QR code pour participer en direct !</p>
+        <div id="qr-box"></div>
+        <div class="qr-url" id="qr-url-text"></div>
+      </div>
+    </div>
+
+    <!-- Overlay Sondage -->
+    <div id="tv-poll" class="tv-overlay hidden">
+      <div class="tv-card">
+        <span class="badge" id="tv-poll-count">0 vote</span>
+        <h1 id="tv-poll-question" style="margin-top:0.6rem;">Sondage</h1>
+        <div class="poll-bars" id="tv-poll-bars"></div>
+      </div>
+    </div>
+
+    <!-- Overlay Mad Libs : Collecte -->
+    <div id="tv-madlibs-collect" class="tv-overlay hidden">
+      <div class="tv-card">
+        <h1>🎬 Mad Libs de Noël — Collecte secrète</h1>
+        <p style="font-size:1.3rem; color:var(--muted);">Remplissez les catégories sur votre téléphone sans le montrer aux autres !</p>
+        <div class="progress-track"><div class="progress-fill" id="tv-ml-bar"></div></div>
+        <div style="font-size:1.8rem; font-weight:800;" id="tv-ml-counter">0 / 27 mots collectés</div>
+        <div class="slot-grid" id="tv-ml-pills"></div>
+      </div>
+    </div>
+
+    <!-- Overlay Mad Libs : Script -->
+    <div id="tv-madlibs-show" class="tv-overlay hidden">
+      <div class="tv-card script-card">
+        <div class="script-header">
+          <h1 style="font-size:1.8rem; margin:0;">🎄 Téléfilm de Noël — Scène Finale</h1>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-dark" onclick="changeFontSize(-2)">A-</button>
+            <button class="btn-dark" onclick="changeFontSize(2)">A+</button>
+          </div>
+        </div>
+        <div class="script-body" id="tv-ml-script"></div>
+      </div>
+    </div>
+
+    <!-- Overlay HappenHoot -->
+    <div id="tv-happenhoot" class="tv-overlay hidden">
+      <iframe id="tv-hh-frame"></iframe>
+    </div>
+  </div>
+
+  <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
+  <div id="guest-view" class="mobile-shell hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="color:var(--accent);">🎉 MNAGA 2026</strong>
+      <span class="badge" id="guest-pseudo-badge">Invité</span>
+    </div>
+
+    <!-- Écran Pseudo -->
+    <div id="guest-login" class="panel hidden">
+      <h2>Bienvenue !</h2>
+      <p style="color:var(--muted); margin-bottom:0.8rem;">Entre ton prénom ou pseudo une seule fois pour la soirée :</p>
+      <input id="guest-pseudo-input" placeholder="Ex : Gautier, Chloé, Jérôme..." maxlength="24" />
+      <button class="btn-accent btn-full" id="guest-login-btn">C'est parti !</button>
+    </div>
+
+    <!-- Mode Réactions (Slides / QR / Script) -->
+    <div id="guest-emojis" class="panel hidden">
+      <h2 id="guest-emoji-title">Envoie des réactions sur la TV !</h2>
+      <div class="emoji-grid" id="emoji-buttons"></div>
+      <p id="emoji-cooldown-msg" style="text-align:center; color:var(--muted); font-size:0.85rem; margin-top:0.8rem;">Appuie sur un emoji pour le lancer à l'écran</p>
+    </div>
+
+    <!-- Mode Sondage -->
+    <div id="guest-poll" class="panel hidden">
+      <span class="badge">Vote en direct</span>
+      <h2 id="guest-poll-question" style="margin-top:0.6rem; color:#fff;"></h2>
+      <div id="guest-poll-options"></div>
+      <p id="guest-poll-status" style="color:var(--green); font-size:0.9rem; margin-top:0.5rem;"></p>
+    </div>
+
+    <!-- Mode Mad Libs Collecte -->
+    <div id="guest-madlibs" class="panel hidden">
+      <span class="badge" id="guest-ml-progress">0 / 27</span>
+      <h2 style="margin-top:0.6rem;">🎬 Mot secret pour le Mad Libs</h2>
+      <div id="guest-ml-form">
+        <p id="guest-ml-prompt" style="font-size:1.15rem; font-weight:700; margin-bottom:0.8rem;"></p>
+        <input id="guest-ml-input" placeholder="Ta réponse secrète..." autocomplete="off" />
+        <div class="btn-grid">
+          <button class="btn-dark" id="guest-ml-skip">Autre catégorie</button>
+          <button class="btn-green" id="guest-ml-submit">Envoyer</button>
+        </div>
+      </div>
+      <div id="guest-ml-done" class="hidden" style="text-align:center; padding:1rem 0;">
+        <div style="font-size:2.5rem;">✅</div>
+        <p style="margin-top:0.5rem; font-weight:700;">Les 27 mots sont prêts ! Regardez la TV 🎬</p>
+      </div>
+    </div>
+
+    <!-- Mode HappenHoot -->
+    <div id="guest-happenhoot-wrap" class="hidden">
+      <div class="hh-topbar">
+        <span>🎮 HappenHoot en cours</span>
+        <a id="guest-hh-ext" target="_blank">Ouvrir en plein écran ↗</a>
+      </div>
+      <iframe id="guest-hh-frame"></iframe>
+    </div>
+  </div>
+
+  <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
+  <div id="admin-view" class="mobile-shell hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="color:var(--accent);">🎛️ Régie Animateur</strong>
+      <span class="badge" id="admin-current-mode">Mode : slides</span>
+    </div>
+
+    <!-- Raccourcis TV -->
+    <div class="panel">
+      <h2>Affichage TV & Invités</h2>
+      <div class="btn-grid">
+        <button class="btn-green" onclick="setMode('slides')">📽️ Slides + Emojis</button>
+        <button class="btn-accent" onclick="setMode('qr')">📱 Afficher QR Code</button>
+        <button style="background:#8b5cf6;" onclick="setMode('happenhoot')">🎮 Lancer HappenHoot</button>
+        <button class="btn-dark" onclick="openTvTab()">📺 Ouvrir Vue TV ↗</button>
+      </div>
+    </div>
+
+    <!-- Contrôle Sondages -->
+    <div class="panel">
+      <h2>📊 Votes / Sondages</h2>
+      <select id="admin-poll-preset" onchange="loadPresetPoll()">
+        <option value="">— Choisir un sondage pré-rempli —</option>
+        <option value="0">Meilleure réplique WhatsApp 2026 ?</option>
+        <option value="1">Quel est le vrai fléau du Nouvel An ?</option>
+        <option value="2">À quelle heure partira le premier invité ?</option>
+      </select>
+      <input id="admin-poll-q" placeholder="Question du sondage..." />
+      <textarea id="admin-poll-opts" rows="4" placeholder="Une option par ligne (2 à 6 choix)"></textarea>
+      <div class="btn-grid">
+        <button class="btn-accent" onclick="launchPoll()">🚀 Lancer le vote</button>
+        <button class="btn-red" onclick="resetPollVotes()">🗑️ Vider les votes</button>
+      </div>
+    </div>
+
+    <!-- Contrôle Mad Libs -->
+    <div class="panel">
+      <h2>🎬 Mad Libs de Noël (<span id="admin-ml-count">0</span>/27)</h2>
+      <div class="btn-grid" style="margin-bottom:0.7rem;">
+        <button class="btn-accent" onclick="setMode('madlibs_collect')">🕵️ Collecte secrète</button>
+        <button class="btn-green" onclick="setMode('madlibs_show')">📜 Afficher le script</button>
+      </div>
+      <div class="btn-grid">
+        <button class="btn-dark" onclick="toggleAdminSlots()">✏️ Voir / éditer les 27 mots</button>
+        <button class="btn-red" onclick="resetMadLibs()">🔄 Tout effacer</button>
+      </div>
+      <div id="admin-ml-editor" class="hidden" style="margin-top:1rem; max-height:360px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIGURATION — COLLE ICI LE BLOC firebaseConfig DE TON index.html
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "REMPLACE_PAR_TON_API_KEY",
+      authDomain: "REMPLACE_PAR_TON_AUTH_DOMAIN",
+      projectId: "REMPLACE_PAR_TON_PROJECT_ID",
+      storageBucket: "REMPLACE_PAR_TON_STORAGE_BUCKET",
+      messagingSenderId: "REMPLACE_PAR_TON_SENDER_ID",
+      appId: "REMPLACE_PAR_TON_APP_ID"
+    };
+
+    const SLIDES_EMBED_URL = "https://docs.google.com/presentation/d/e/2PACX-1vSFPflrxliOjfTtjjxUNygk05HjgRzNuQ-RbzObFCEaW9CFJuxBg0AKNk2VNqjzxoXIzrsDRmdfLihK/embed?start=false&loop=false&delayms=3000&rm=minimal";
+    const HAPPENHOOT_URL = "./index.html";
+    const COLLECTION = "happening_2026";
+    const EMOJIS = ["😂", "👏", "🔥", "🎉", "🥂", "😱", "❤️", "👎"];
+
+    const POLL_PRESETS = [
+      {
+        q: "Meilleure réplique WhatsApp de 2026 ?",
+        opts: [
+          "« Arrête d'être pertinent Gautier » (Chloé)",
+          "« Joyeuse mise à jour hardware Cyborg » (Jérôme)",
+          "« La circulation en Inde est quantique » (Nico)",
+          "« Tous les champignons sont comestibles, certains une fois » (Adèle)"
+        ]
+      },
+      {
+        q: "Quel est le vrai fléau du Nouvel An (programme MNAGA) ?",
+        opts: ["Les toasts industriels mous", "Le lobby du Dry January", "Ceux qui bâillent à 23h", "Les playlists sans âme"]
+      },
+      {
+        q: "À quelle heure le premier invité va-t-il craquer ?",
+        opts: ["Avant 1h00", "Entre 1h00 et 2h30", "Entre 2h30 et 4h00", "Jamais : équipe du matin !"]
+      }
+    ];
+
+    const MADLIBS_PROMPTS = [
+      "1. Type de voiture (l'héroïne)",
+      "2. Personnage de dessin animé (le héros)",
+      "3. Marque de produit ménager (la complice)",
+      "4. Surnom d'animal de compagnie masculin (le chauffeur)",
+      "5. Une année historique",
+      "6. Un moyen de transport (masculin, sans article)",
+      "7. Une pâtisserie (féminin, sans article)",
+      "8. Un animal exotique",
+      "9. Un vêtement ou accessoire (féminin, sans article)",
+      "10. Un commerce ou un lieu (féminin, sans article)",
+      "11. Un instrument de musique (masculin, sans article)",
+      "12. Un magasin bon marché (féminin, sans article)",
+      "13. Des animaux marins au pluriel (sans article)",
+      "14. Un signe astrologique (sans article)",
+      "15. Un super-héros de cinéma (ou prénom masculin)",
+      "16. Un métier (masculin, sans article)",
+      "17. Un slogan publicitaire célèbre",
+      "18. Un plat ou aliment au pluriel (sans article)",
+      "19. Un verbe à l'infinitif (action physique ou sonore)",
+      "20. Un plat d'hiver (masculin, sans article)",
+      "21. Un rayon de supermarché (masculin, sans article)",
+      "22. Des insectes au pluriel (sans article)",
+      "23. Un lieu imaginaire",
+      "24. Un jeu de société (sans article)",
+      "25. Un objet que l'on porte sur soi (sans article)",
+      "26. Un vêtement (sans article)",
+      "27. Un jour férié (sans article)"
+    ];
+
+    function buildMadLibsHtml(words) {
+      const w = (n) => `<span class="ml-word">${escapeHtml(words[n]?.word || `[${n}]`)}</span>`;
+      return `
+        <p class="ml-stage">Note pour les comédiens : jouez la scène avec le plus grand sérieux, comme un vrai téléfilm de Noël de TF1.</p>
+        <p><strong>EXT. PLACE DU VILLAGE – NUIT (23H55)</strong></p>
+        <p class="ml-stage">La neige tombe à gros flocons sur la petite place illuminée par un immense sapin. Un(e) ${w(6)} est garé(e), moteur allumé. ${w(4)} charge la grosse valise de ${w(1)} dans le coffre.</p>
+        <p><strong>${w(4)}</strong> <span class="ml-stage">(refermant le coffre)</span> — Et voilà, Mademoiselle. Bon, je ne veux pas vous presser, mais si on veut attraper le dernier train de ${w(5)}, il va falloir…</p>
+        <p class="ml-stage">Soudain, des cris retentissent au bout de la rue. ${w(2)} surgit en courant, talonné par ${w(3)}.</p>
+        <p><strong>${w(2)}</strong> <span class="ml-stage">(criant)</span> — ${w(1)} ! Attends ! Ne monte pas dans ce ${w(6)} !</p>
+        <p><strong>${w(3)}</strong> <span class="ml-stage">(criant derrière lui)</span> — ${w(2)}, ralentis, j'ai failli me casser une ${w(7)} ! ${w(1)}, attends !</p>
+        <p><strong>${w(4)}</strong> <span class="ml-stage">(souriant, ravi du spectacle)</span> — Ah ! Enfin ! Je savais bien que je ne devais pas passer la seconde trop vite.</p>
+        <p><strong>${w(1)}</strong> <span class="ml-stage">(stupéfaite)</span> — ${w(2)} ? ${w(3)} ? Qu'est-ce que vous faites là tous les deux ? ${w(2)}, il fait un froid de ${w(8)}, tu n'as même pas mis de ${w(9)} !</p>
+        <p><strong>${w(2)}</strong> <span class="ml-stage">(haletant, lui tendant l'objet)</span> — C'est parce que… j'avais la tienne. Tu l'as oubliée à la ${w(10)}.</p>
+        <p><strong>${w(3)}</strong> <span class="ml-stage">(reprenant son souffle)</span> — Et moi je lui ai couru après pour lui dire qu'il avait oublié son ${w(25)}, son ${w(26)}, et accessoirement son ${w(11)}.</p>
+        <p><strong>${w(1)}</strong> <span class="ml-stage">(un peu froide, sur la défensive)</span> — Écoutez, c'est très gentil de vous être déplacés, vraiment, mais vous n'avez pas à vous justifier. Tout à l'heure, devant la ${w(12)}, je vous ai vus tous les deux… Je comprends. Vous êtes d'ici, vous avez une histoire, et moi je ne suis que la fille de ${w(23)} qui débarque en décembre avec ses ${w(13)} et ses talons inadaptés.</p>
+        <p><strong>${w(4)}</strong> <span class="ml-stage">(s'avançant un peu)</span> — Oh là, attendez, c'est un quiproquo de fin de troisième acte, ça ! Je connais par cœur. Laissez-le parler, Mademoiselle !</p>
+        <p><strong>${w(3)}</strong> <span class="ml-stage">(se redressant, agitant un dossier)</span> — Merci, ${w(4)} ! ${w(1)}, je suis ${w(14)} ! Et je suis accessoirement mariée depuis six ans à ${w(15)}, le ${w(16)} !</p>
+        <p class="ml-stage">Un silence.</p>
+        <p><strong>${w(1)}</strong> — Quoi ? Mais… vous vous teniez dans les bras devant la ${w(12)} !</p>
+        <p><strong>${w(2)}</strong> — Parce qu'elle venait de m'annoncer que le rachat de la ${w(10)} avait été annulé ! Ton patron a retiré son offre ce matin !</p>
+        <p><strong>${w(3)}</strong> — Et j'ai même l'acte officiel ici, signé et tamponné ! Je te jure que je ne saute pas au cou de tous mes clients, mais là, on venait de sauver la meilleure ${w(10)} du canton.</p>
+        <p><strong>${w(1)}</strong> <span class="ml-stage">(baissant les yeux, un petit sourire en coin)</span> — Oui… je sais.</p>
+        <p><strong>${w(2)}</strong> <span class="ml-stage">(fronçant les sourcils)</span> — Tu sais ?</p>
+        <p><strong>${w(1)}</strong> — J'ai appelé mon patron à l'aube. Je lui ai dit que mon rapport était négatif, que le village n'était pas rentable… et j'ai démissionné.</p>
+        <p><strong>${w(4)}</strong> <span class="ml-stage">(sifflant d'admiration)</span> — Alors là, ${w(17)} ! Ça, c'est du grand ${w(27)}.</p>
+        <p><strong>${w(2)}</strong> <span class="ml-stage">(bouche bée, faisant un pas vers elle)</span> — Tu as quitté ton poste pour sauver ma ${w(10)} ?</p>
+        <p><strong>${w(1)}</strong> — Ne te flatte pas trop, je l'ai surtout fait pour sauver tes ${w(18)}. <span class="ml-stage">(Sa voix se brise légèrement.)</span> Et quand je suis revenue te le dire et que je t'ai vu avec ${w(3)}, j'ai cru que… que ma place n'était plus ici.</p>
+        <p><strong>${w(3)}</strong> <span class="ml-stage">(donnant un léger coup de coude à ${w(2)})</span> — Bon, ${w(2)}, c'est maintenant que tu dis le truc que tu as répété tout le long de la rue. Et sans ${w(19)}, s'il te plaît.</p>
+        <p><strong>${w(2)}</strong> <span class="ml-stage">(prenant une grande inspiration, s'approchant de ${w(1)})</span> — ${w(1)}, depuis que tu es arrivée ici il y a deux semaines, tu as mis un bazar monstre dans ma vie. Tu as critiqué mon ${w(20)}, tu as failli mettre le feu au ${w(21)}, et tu m'as fait aimer les ${w(22)} que je détestais depuis vingt ans.</p>
+        <p><strong>${w(1)}</strong> <span class="ml-stage">(riant à travers une larme)</span> — C'est censé être une déclaration ou un acte d'accusation ?</p>
+        <p><strong>${w(2)}</strong> — C'est ma façon maladroite de te dire que je n'ai aucune envie de te voir monter dans ce ${w(6)}. ${w(23)} a déjà tout ce qu'il lui faut. Moi, il me manque toi.</p>
+        <p class="ml-stage">Le silence retombe. ${w(1)} regarde ${w(2)}, puis se tourne vers ${w(4)}.</p>
+        <p><strong>${w(1)}</strong> — ${w(4)}… je suis vraiment désolée, je vais vous payer la course, mais je crois que je vais rater mon train.</p>
+        <p><strong>${w(4)}</strong> <span class="ml-stage">(ouvrant déjà le coffre)</span> — Gardez votre argent, Mademoiselle ! De toute façon, entre nous, je n'avais même pas mis le compteur. Je sentais bien qu'on n'irait jamais à la gare.</p>
+        <p><strong>${w(3)}</strong> <span class="ml-stage">(souriant, reculant vers le ${w(6)})</span> — Allez, ${w(4)}, puisque vous êtes là, vous me déposez chez moi ? Je crois qu'on est de trop.</p>
+        <p><strong>${w(4)}</strong> — Avec plaisir, Maître ! <span class="ml-stage">(Clin d'œil au couple.)</span> Joyeux Noël les amoureux !</p>
+        <p class="ml-stage">Le ${w(6)} s'éloigne. ${w(2)} passe le/la ${w(9)} autour du cou de ${w(1)}.</p>
+        <p><strong>${w(1)}</strong> — Tu sais que je n'ai plus de travail, plus d'appartement dans un mois, et que je suis nulle en ${w(24)} ?</p>
+        <p><strong>${w(2)}</strong> — Ça tombe bien, j'ai besoin de quelqu'un pour gérer les comptes… et pour goûter les ${w(18)}.</p>
+        <p class="ml-stage">Les cloches de l'église sonnent minuit.</p>
+        <p><strong>${w(1)}</strong> — Joyeux Noël, ${w(2)}.</p>
+        <p><strong>${w(2)}</strong> — Joyeux Noël, ${w(1)}.</p>
+        <p class="ml-stage">Ils s'embrassent sous la neige. La musique enfle. <strong>FONDU AU BLANC.</strong></p>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // =========================================================================
+    // 2. INITIALISATION FIREBASE & ROUTAGE
+    // =========================================================================
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const stateRef = doc(db, COLLECTION, "state");
+    const votesRef = doc(db, COLLECTION, "poll_votes");
+    const madlibsRef = doc(db, COLLECTION, "madlibs_words");
+    const emojiRef = doc(db, COLLECTION, "last_emoji");
+
+    const params = new URLSearchParams(location.search);
+    const viewMode = params.get("mode") || "guest";
+    const guestBaseUrl = location.origin + location.pathname;
+
+    let currentState = { mode: "slides", poll: null };
+    let currentVotes = {};
+    let currentMadLibs = {};
+    let myClientId = localStorage.getItem("mnaga_id") || ("u_" + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem("mnaga_id", myClientId);
+    let myPseudo = localStorage.getItem("mnaga_pseudo") || "";
+
+    // ==================== LOGIQUE VUE TV ====================
+    if (viewMode === "tv") {
+      document.getElementById("tv-view").classList.remove("hidden");
+      document.getElementById("slides-frame").src = SLIDES_EMBED_URL;
+      document.getElementById("qr-url-text").textContent = guestBaseUrl;
+      new QRCode(document.getElementById("qr-box"), { text: guestBaseUrl, width: 280, height: 280 });
+
+      let lastEmojiSeen = null;
+      onSnapshot(emojiRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (lastEmojiSeen === null) { lastEmojiSeen = data.id; return; }
+        if (data.id === lastEmojiSeen) return;
+        lastEmojiSeen = data.id;
+        spawnEmoji(data.emoji, data.x);
+      });
+
+      let scriptFontSize = 22;
+      window.changeFontSize = (delta) => {
+        scriptFontSize = Math.max(14, Math.min(40, scriptFontSize + delta));
+        document.getElementById("tv-ml-script").style.fontSize = scriptFontSize + "px";
+      };
+    }
+
+    function spawnEmoji(emoji, xPct) {
+      const el = document.createElement("div");
+      el.className = "floating-emoji";
+      el.textContent = emoji;
+      el.style.left = (xPct || (10 + Math.random() * 80)) + "%";
+      document.getElementById("emoji-layer").appendChild(el);
+      setTimeout(() => el.remove(), 3300);
+    }
+
+    function renderTV() {
+      const m = currentState.mode || "slides";
+      document.getElementById("tv-qr").classList.toggle("hidden", m !== "qr");
+      document.getElementById("tv-poll").classList.toggle("hidden", m !== "poll");
+      document.getElementById("tv-madlibs-collect").classList.toggle("hidden", m !== "madlibs_collect");
+      document.getElementById("tv-madlibs-show").classList.toggle("hidden", m !== "madlibs_show");
+
+      const hhOverlay = document.getElementById("tv-happenhoot");
+      const hhFrame = document.getElementById("tv-hh-frame");
+      if (m === "happenhoot") {
+        hhOverlay.classList.remove("hidden");
+        if (!hhFrame.src) hhFrame.src = HAPPENHOOT_URL;
+      } else {
+        hhOverlay.classList.add("hidden");
+        if (hhFrame.src) hhFrame.removeAttribute("src");
+      }
+
+      if (m === "poll" && currentState.poll) renderTvPoll();
+      if (m === "madlibs_collect") renderTvMadLibsCollect();
+      if (m === "madlibs_show") document.getElementById("tv-ml-script").innerHTML = buildMadLibsHtml(currentMadLibs);
+    }
+
+    function renderTvPoll() {
+      const poll = currentState.poll;
+      document.getElementById("tv-poll-question").textContent = poll.question;
+      const counts = poll.options.map(() => 0);
+      let total = 0;
+      Object.values(currentVotes).forEach(idx => {
+        if (typeof idx === "number" && counts[idx] !== undefined) { counts[idx]++; total++; }
+      });
+      document.getElementById("tv-poll-count").textContent = `${total} vote${total > 1 ? "s" : ""}`;
+      document.getElementById("tv-poll-bars").innerHTML = poll.options.map((opt, i) => {
+        const pct = total ? Math.round((counts[i] / total) * 100) : 0;
+        return `
+          <div class="poll-row">
+            <div class="poll-fill" style="width:${pct}%"></div>
+            <div class="poll-row-content">
+              <span>${escapeHtml(opt)}</span>
+              <span>${pct}% (${counts[i]})</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderTvMadLibsCollect() {
+      let filled = 0;
+      let pills = "";
+      for (let i = 1; i <= 27; i++) {
+        const ok = Boolean(currentMadLibs[i]?.word);
+        if (ok) filled++;
+        pills += `<span class="slot-pill ${ok ? "done" : ""}">#${i} ${ok ? "✓" : ""}</span>`;
+      }
+      document.getElementById("tv-ml-bar").style.width = Math.round((filled / 27) * 100) + "%";
+      document.getElementById("tv-ml-counter").textContent = `${filled} / 27 mots collectés`;
+      document.getElementById("tv-ml-pills").innerHTML = pills;
+    }
+
+    // ==================== LOGIQUE VUE INVITÉ ====================
+    let guestActiveSlot = null;
+    let emojiLocked = false;
+
+    if (viewMode === "guest") {
+      document.getElementById("guest-view").classList.remove("hidden");
+      document.getElementById("guest-hh-ext").href = HAPPENHOOT_URL;
+
+      // Générer boutons emojis
+      const grid = document.getElementById("emoji-buttons");
+      EMOJIS.forEach(em => {
+        const b = document.createElement("button");
+        b.className = "emoji-btn";
+        b.textContent = em;
+        b.onclick = async () => {
+          if (emojiLocked) return;
+          emojiLocked = true;
+          document.querySelectorAll(".emoji-btn").forEach(x => x.disabled = true);
+          await setDoc(emojiRef, { emoji: em, id: Date.now() + Math.random(), x: 8 + Math.random() * 84 });
+          setTimeout(() => {
+            emojiLocked = false;
+            document.querySelectorAll(".emoji-btn").forEach(x => x.disabled = false);
+          }, 1500);
+        };
+        grid.appendChild(b);
+      });
+
+      document.getElementById("guest-login-btn").onclick = () => {
+        const val = document.getElementById("guest-pseudo-input").value.trim();
+        if (!val) return;
+        myPseudo = val;
+        localStorage.setItem("mnaga_pseudo", myPseudo);
+        renderGuest();
+      };
+
+      document.getElementById("guest-ml-skip").onclick = () => pickNextMadLibSlot(true);
+      document.getElementById("guest-ml-submit").onclick = async () => {
+        const inp = document.getElementById("guest-ml-input");
+        const val = inp.value.trim();
+        if (!val || !guestActiveSlot) return;
+        await setDoc(madlibsRef, { [guestActiveSlot]: { word: val, author: myPseudo || "Invité" } }, { merge: true });
+        inp.value = "";
+        guestActiveSlot = null;
+        pickNextMadLibSlot(false);
+      };
+    }
+
+    function pickNextMadLibSlot(forceChange) {
+      const missing = [];
+      for (let i = 1; i <= 27; i++) {
+        if (!currentMadLibs[i]?.word) missing.push(i);
+      }
+      const filled = 27 - missing.length;
+      document.getElementById("guest-ml-progress").textContent = `${filled} / 27 remplis`;
+
+      if (missing.length === 0) {
+        document.getElementById("guest-ml-form").classList.add("hidden");
+        document.getElementById("guest-ml-done").classList.remove("hidden");
+        return;
+      }
+      document.getElementById("guest-ml-form").classList.remove("hidden");
+      document.getElementById("guest-ml-done").classList.add("hidden");
+
+      if (!guestActiveSlot || !missing.includes(guestActiveSlot) || forceChange) {
+        const pool = (forceChange && missing.length > 1) ? missing.filter(x => x !== guestActiveSlot) : missing;
+        guestActiveSlot = pool[Math.floor(Math.random() * pool.length)];
+      }
+      document.getElementById("guest-ml-prompt").textContent = MADLIBS_PROMPTS[guestActiveSlot - 1];
+    }
+
+    function renderGuest() {
+      document.getElementById("guest-pseudo-badge").textContent = myPseudo || "Invité";
+      const loggedIn = Boolean(myPseudo);
+      document.getElementById("guest-login").classList.toggle("hidden", loggedIn);
+      if (!loggedIn) {
+        ["guest-emojis", "guest-poll", "guest-madlibs", "guest-happenhoot-wrap"].forEach(id => document.getElementById(id).classList.add("hidden"));
+        return;
+      }
+
+      const m = currentState.mode || "slides";
+      const showEmojis = (m === "slides" || m === "qr" || m === "madlibs_show");
+      document.getElementById("guest-emojis").classList.toggle("hidden", !showEmojis);
+      document.getElementById("guest-emoji-title").textContent = (m === "madlibs_show")
+        ? "🎬 Silence, ça tourne ! Réagis en direct :"
+        : "Envoie des réactions sur la TV !";
+
+      document.getElementById("guest-poll").classList.toggle("hidden", m !== "poll");
+      document.getElementById("guest-madlibs").classList.toggle("hidden", m !== "madlibs_collect");
+
+      const hhWrap = document.getElementById("guest-happenhoot-wrap");
+      const hhFrame = document.getElementById("guest-hh-frame");
+      if (m === "happenhoot") {
+        hhWrap.classList.remove("hidden");
+        if (!hhFrame.src) hhFrame.src = HAPPENHOOT_URL;
+      } else {
+        hhWrap.classList.add("hidden");
+        if (hhFrame.src) hhFrame.removeAttribute("src");
+      }
+
+      if (m === "poll" && currentState.poll) {
+        document.getElementById("guest-poll-question").textContent = currentState.poll.question;
+        const myChoice = currentVotes[myClientId];
+        document.getElementById("guest-poll-options").innerHTML = currentState.poll.options.map((opt, idx) => `
+          <button class="vote-option-btn ${myChoice === idx ? "selected" : ""}" data-idx="${idx}">${escapeHtml(opt)}</button>
+        `).join("");
+        document.querySelectorAll(".vote-option-btn").forEach(btn => {
+          btn.onclick = async () => {
+            await setDoc(votesRef, { [myClientId]: Number(btn.dataset.idx) }, { merge: true });
+          };
+        });
+        document.getElementById("guest-poll-status").textContent = (myChoice !== undefined) ? "✅ Vote enregistré !" : "";
+      }
+
+      if (m === "madlibs_collect") pickNextMadLibSlot(false);
+    }
+
+    // ==================== LOGIQUE VUE ADMIN ====================
+    if (viewMode === "admin") {
+      document.getElementById("admin-view").classList.remove("hidden");
+
+      window.setMode = async (mode) => {
+        await setDoc(stateRef, { mode }, { merge: true });
+      };
+      window.openTvTab = () => window.open(guestBaseUrl + "?mode=tv", "_blank");
+
+      window.loadPresetPoll = () => {
+        const idx = document.getElementById("admin-poll-preset").value;
+        if (idx === "") return;
+        const p = POLL_PRESETS[Number(idx)];
+        document.getElementById("admin-poll-q").value = p.q;
+        document.getElementById("admin-poll-opts").value = p.opts.join("\n");
+      };
+
+      window.launchPoll = async () => {
+        const question = document.getElementById("admin-poll-q").value.trim();
+        const options = document.getElementById("admin-poll-opts").value.split("\n").map(s => s.trim()).filter(Boolean);
+        if (!question || options.length < 2) { alert("Indique une question et au moins 2 choix."); return; }
+        await setDoc(votesRef, {});
+        await setDoc(stateRef, { mode: "poll", poll: { id: Date.now(), question, options } }, { merge: true });
+      };
+
+      window.resetPollVotes = async () => {
+        await setDoc(votesRef, {});
+      };
+
+      window.resetMadLibs = async () => {
+        if (!confirm("Effacer les 27 mots du Mad Libs ?")) return;
+        await setDoc(madlibsRef, {});
+      };
+
+      window.toggleAdminSlots = () => {
+        document.getElementById("admin-ml-editor").classList.toggle("hidden");
+        renderAdminEditor();
+      };
+    }
+
+    function renderAdmin() {
+      document.getElementById("admin-current-mode").textContent = "Mode : " + (currentState.mode || "slides");
+      let filled = 0;
+      for (let i = 1; i <= 27; i++) if (currentMadLibs[i]?.word) filled++;
+      document.getElementById("admin-ml-count").textContent = filled;
+      if (!document.getElementById("admin-ml-editor").classList.contains("hidden")) renderAdminEditor();
+    }
+
+    function renderAdminEditor() {
+      const container = document.getElementById("admin-ml-editor");
+      container.innerHTML = MADLIBS_PROMPTS.map((label, idx) => {
+        const n = idx + 1;
+        const val = currentMadLibs[n]?.word || "";
+        return `
+          <div class="admin-slot-row">
+            <span style="min-width:26px; color:var(--accent); font-weight:700;">#${n}</span>
+            <input value="${escapeHtml(val)}" placeholder="${escapeHtml(label)}" data-slot="${n}" />
+          </div>`;
+      }).join("");
+      container.querySelectorAll("input").forEach(inp => {
+        inp.onchange = async () => {
+          const slot = inp.dataset.slot;
+          const val = inp.value.trim();
+          if (val) await setDoc(madlibsRef, { [slot]: { word: val, author: "Admin" } }, { merge: true });
+          else await setDoc(madlibsRef, { [slot]: deleteField() }, { merge: true });
+        };
+      });
+    }
+
+    // ==================== SYNCHRONISATION TEMPS RÉEL ====================
+    function refreshAll() {
+      if (viewMode === "tv") renderTV();
+      else if (viewMode === "admin") renderAdmin();
+      else renderGuest();
+    }
+
+    onSnapshot(stateRef, (snap) => {
+      if (snap.exists()) currentState = snap.data();
+      refreshAll();
+    });
+    onSnapshot(votesRef, (snap) => {
+      currentVotes = snap.exists() ? snap.data() : {};
+      refreshAll();
+    });
+    onSnapshot(madlibsRef, (snap) => {
+      currentMadLibs = snap.exists() ? snap.data() : {};
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
