@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Make Nouvel An Great Again — Interactive</title>
+  <title>Make Nouvel An Great Again — Interactive v1.1</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -95,6 +95,7 @@
       width: 100%; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid var(--border);
       background: rgba(255,255,255,0.06); color: #fff; font-size: 1rem; margin-bottom: 0.7rem;
     }
+    select option { background: #0f172a; color: #f8fafc; }
     button {
       border: none; border-radius: 12px; padding: 0.85rem 1.1rem; font-size: 1rem; font-weight: 700;
       cursor: pointer; color: #fff; background: var(--blue); transition: transform 0.1s, opacity 0.2s;
@@ -120,10 +121,11 @@
     .vote-option-btn.selected { border-color: var(--accent); background: rgba(245,158,11,0.2); }
 
     /* HappenHoot Invité */
-    #guest-happenhoot-wrap { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; flex-direction: column; }
+    #guest-happenhoot-wrap { position: fixed; inset: 0; z-index: 40; background: #0b0f19; display: flex; flex-direction: column; }
     #guest-happenhoot-wrap iframe { flex: 1; width: 100%; border: none; }
-    .hh-topbar { background: #111827; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+    .hh-topbar { background: #111827; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; border-bottom: 1px solid var(--border); }
     .hh-topbar a { color: var(--accent); text-decoration: none; font-weight: 700; }
+    #guest-hh-waiting { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; padding: 2rem; text-align: center; color: var(--muted); }
 
     /* Admin helpers */
     .admin-slot-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
@@ -190,7 +192,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 MNAGA 2026</strong>
+      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.1</span></strong>
       <span class="badge" id="guest-pseudo-badge">Invité</span>
     </div>
 
@@ -241,14 +243,19 @@
         <span>🎮 HappenHoot en cours</span>
         <a id="guest-hh-ext" target="_blank">Ouvrir en plein écran ↗</a>
       </div>
-      <iframe id="guest-hh-frame"></iframe>
+      <div id="guest-hh-waiting">
+        <div style="font-size:2.5rem;">⏳</div>
+        <p style="color:#fff; font-weight:700;">Ouverture du quiz sur la TV...</p>
+        <p style="font-size:0.85rem;">Tu vas rejoindre la partie automatiquement dans un instant.</p>
+      </div>
+      <iframe id="guest-hh-frame" class="hidden"></iframe>
     </div>
   </div>
 
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur</strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.1</span></strong>
       <span class="badge" id="admin-current-mode">Mode : slides</span>
     </div>
 
@@ -258,9 +265,21 @@
       <div class="btn-grid">
         <button class="btn-green" onclick="setMode('slides')">📽️ Slides + Emojis</button>
         <button class="btn-accent" onclick="setMode('qr')">📱 Afficher QR Code</button>
-        <button style="background:#8b5cf6;" onclick="setMode('happenhoot')">🎮 Lancer HappenHoot</button>
         <button class="btn-dark" onclick="openTvTab()">📺 Ouvrir Vue TV ↗</button>
       </div>
+    </div>
+
+    <!-- Contrôle HappenHoot -->
+    <div class="panel">
+      <h2>🎮 HappenHoot (Quiz en direct)</h2>
+      <select id="admin-hh-quiz">
+        <option value="">— Ouverture manuelle (choix sur la TV) —</option>
+      </select>
+      <div class="btn-grid">
+        <button style="background:#8b5cf6;" onclick="launchHappenHoot()">🚀 Lancer ce quiz</button>
+        <button id="admin-hh-remote-btn" class="btn-dark" disabled onclick="openHappenHootRemote()">🎛️ Télécommande ↗</button>
+      </div>
+      <p id="admin-hh-status" style="font-size:0.8rem; color:var(--muted); margin-top:0.5rem;"></p>
     </div>
 
     <!-- Contrôle Sondages -->
@@ -296,8 +315,8 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, setDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== FIREBASE CONFIGURATION ====================
     const firebaseConfig = {
@@ -310,6 +329,7 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
+    const SLIDES_VERSION = "v1.1";
     const SLIDES_EMBED_URL = "https://docs.google.com/presentation/d/e/2PACX-1vSFPflrxliOjfTtjjxUNygk05HjgRzNuQ-RbzObFCEaW9CFJuxBg0AKNk2VNqjzxoXIzrsDRmdfLihK/embed?start=false&loop=false&delayms=3000&rm=minimal";
     const HAPPENHOOT_URL = "./index.html";
     const COLLECTION = "happening_2026";
@@ -415,21 +435,20 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    // =========================================================================
-    // 2. INITIALISATION FIREBASE & ROUTAGE
-    // =========================================================================
+    // ==================== INITIALISATION FIREBASE & ROUTAGE ====================
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const stateRef = doc(db, COLLECTION, "state");
     const votesRef = doc(db, COLLECTION, "poll_votes");
     const madlibsRef = doc(db, COLLECTION, "madlibs_words");
     const emojiRef = doc(db, COLLECTION, "last_emoji");
+    const hhQuizzesRef = doc(db, COLLECTION, "hh_quizzes");
 
     const params = new URLSearchParams(location.search);
     const viewMode = params.get("mode") || "guest";
     const guestBaseUrl = location.origin + location.pathname;
 
-    let currentState = { mode: "slides", poll: null };
+    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "" };
     let currentVotes = {};
     let currentMadLibs = {};
     let myClientId = localStorage.getItem("mnaga_id") || ("u_" + Math.random().toString(36).slice(2, 10));
@@ -442,6 +461,14 @@
       document.getElementById("slides-frame").src = SLIDES_EMBED_URL;
       document.getElementById("qr-url-text").textContent = guestBaseUrl;
       new QRCode(document.getElementById("qr-box"), { text: guestBaseUrl, width: 280, height: 280 });
+
+      window.addEventListener("message", async (e) => {
+        if (e.data?.type === "hh_pin_ready" && e.data.pin) {
+          await setDoc(stateRef, { hhPin: e.data.pin }, { merge: true });
+        } else if (e.data?.type === "hh_closed") {
+          await setDoc(stateRef, { mode: "slides", hhPin: "" }, { merge: true });
+        }
+      });
 
       let lastEmojiSeen = null;
       onSnapshot(emojiRef, (snap) => {
@@ -480,10 +507,19 @@
       const hhFrame = document.getElementById("tv-hh-frame");
       if (m === "happenhoot") {
         hhOverlay.classList.remove("hidden");
-        if (!hhFrame.src) hhFrame.src = HAPPENHOOT_URL;
+        const targetUrl = currentState.hhQuiz
+          ? `${HAPPENHOOT_URL}?autolaunch=${encodeURIComponent(currentState.hhQuiz)}`
+          : HAPPENHOOT_URL;
+        if (hhFrame.dataset.loaded !== targetUrl) {
+          hhFrame.dataset.loaded = targetUrl;
+          hhFrame.src = targetUrl;
+        }
       } else {
         hhOverlay.classList.add("hidden");
-        if (hhFrame.src) hhFrame.removeAttribute("src");
+        if (hhFrame.dataset.loaded) {
+          delete hhFrame.dataset.loaded;
+          hhFrame.removeAttribute("src");
+        }
       }
 
       if (m === "poll" && currentState.poll) renderTvPoll();
@@ -534,7 +570,6 @@
       document.getElementById("guest-view").classList.remove("hidden");
       document.getElementById("guest-hh-ext").href = HAPPENHOOT_URL;
 
-      // Générer boutons emojis
       const grid = document.getElementById("emoji-buttons");
       EMOJIS.forEach(em => {
         const b = document.createElement("button");
@@ -553,13 +588,15 @@
         grid.appendChild(b);
       });
 
-      document.getElementById("guest-login-btn").onclick = () => {
+      const loginAction = () => {
         const val = document.getElementById("guest-pseudo-input").value.trim();
         if (!val) return;
         myPseudo = val;
         localStorage.setItem("mnaga_pseudo", myPseudo);
         renderGuest();
       };
+      document.getElementById("guest-login-btn").onclick = loginAction;
+      document.getElementById("guest-pseudo-input").onkeydown = (e) => { if (e.key === "Enter") loginAction(); };
 
       document.getElementById("guest-ml-skip").onclick = () => pickNextMadLibSlot(true);
       document.getElementById("guest-ml-submit").onclick = async () => {
@@ -617,12 +654,31 @@
 
       const hhWrap = document.getElementById("guest-happenhoot-wrap");
       const hhFrame = document.getElementById("guest-hh-frame");
+      const hhWait = document.getElementById("guest-hh-waiting");
       if (m === "happenhoot") {
         hhWrap.classList.remove("hidden");
-        if (!hhFrame.src) hhFrame.src = HAPPENHOOT_URL;
+        if (currentState.hhPin) {
+          const targetUrl = `${HAPPENHOOT_URL}?pin=${encodeURIComponent(currentState.hhPin)}&pseudo=${encodeURIComponent(myPseudo)}&autojoin=1`;
+          document.getElementById("guest-hh-ext").href = targetUrl;
+          hhWait.classList.add("hidden");
+          hhFrame.classList.remove("hidden");
+          if (hhFrame.dataset.loaded !== targetUrl) {
+            hhFrame.dataset.loaded = targetUrl;
+            hhFrame.src = targetUrl;
+          }
+        } else {
+          document.getElementById("guest-hh-ext").href = HAPPENHOOT_URL;
+          hhWait.classList.remove("hidden");
+          hhFrame.classList.add("hidden");
+        }
       } else {
         hhWrap.classList.add("hidden");
-        if (hhFrame.src) hhFrame.removeAttribute("src");
+        hhWait.classList.remove("hidden");
+        hhFrame.classList.add("hidden");
+        if (hhFrame.dataset.loaded) {
+          delete hhFrame.dataset.loaded;
+          hhFrame.removeAttribute("src");
+        }
       }
 
       if (m === "poll" && currentState.poll) {
@@ -650,6 +706,26 @@
         await setDoc(stateRef, { mode }, { merge: true });
       };
       window.openTvTab = () => window.open(guestBaseUrl + "?mode=tv", "_blank");
+
+      window.launchHappenHoot = async () => {
+        const hhQuiz = document.getElementById("admin-hh-quiz").value;
+        await setDoc(stateRef, { mode: "happenhoot", hhQuiz, hhPin: "" }, { merge: true });
+      };
+
+      window.openHappenHootRemote = () => {
+        if (!currentState.hhPin) return;
+        window.open(`${HAPPENHOOT_URL}?pin=${currentState.hhPin}999999`, "_blank");
+      };
+
+      onSnapshot(hhQuizzesRef, (snap) => {
+        if (!snap.exists()) return;
+        const sel = document.getElementById("admin-hh-quiz");
+        const prev = sel.value;
+        const list = snap.data().list || [];
+        sel.innerHTML = `<option value="">— Ouverture manuelle (choix sur la TV) —</option>`
+          + list.map(q => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.title)} (${q.count} écrans)</option>`).join("");
+        if (prev) sel.value = prev;
+      });
 
       window.loadPresetPoll = () => {
         const idx = document.getElementById("admin-poll-preset").value;
@@ -688,6 +764,16 @@
       for (let i = 1; i <= 27; i++) if (currentMadLibs[i]?.word) filled++;
       document.getElementById("admin-ml-count").textContent = filled;
       if (!document.getElementById("admin-ml-editor").classList.contains("hidden")) renderAdminEditor();
+
+      const remoteBtn = document.getElementById("admin-hh-remote-btn");
+      const hhStatus = document.getElementById("admin-hh-status");
+      if (remoteBtn && hhStatus) {
+        const hasPin = currentState.mode === "happenhoot" && Boolean(currentState.hhPin);
+        remoteBtn.disabled = !hasPin;
+        hhStatus.textContent = hasPin
+          ? `🟢 Salle active — PIN : ${currentState.hhPin} (invités connectés automatiquement)`
+          : (currentState.mode === "happenhoot" ? "⏳ Ouverture de la salle sur la TV..." : "");
+      }
     }
 
     function renderAdminEditor() {
