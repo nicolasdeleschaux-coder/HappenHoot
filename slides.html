@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Make Nouvel An Great Again — Interactive v1.8</title>
+  <title>Make Nouvel An Great Again — Interactive v1.9</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -192,6 +192,16 @@
     }
     .guest-script-body p { margin-bottom: 0.8rem; }
 
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.6rem 0.85rem; margin-bottom: 0.65rem; border-radius: 12px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 20px; height: 20px; margin: 0; accent-color: var(--green); cursor: pointer; flex-shrink: 0;
+    }
+
     /* Admin helpers */
     .admin-slot-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
     .admin-slot-row input { margin-bottom: 0; padding: 0.45rem 0.6rem; font-size: 0.9rem; }
@@ -264,7 +274,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.8</span></strong>
+      <strong style="color:var(--accent);">🎉 MNAGA 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.9</span></strong>
       <button type="button" class="badge badge-btn" id="guest-pseudo-badge" title="Modifier mon pseudo ou mon avatar">Invité</button>
     </div>
 
@@ -345,7 +355,7 @@
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div class="admin-topbar">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.8</span></strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.9</span></strong>
       <div class="admin-topbar-right">
         <button type="button" class="badge badge-btn" id="admin-guests-toggle" onclick="toggleGuestsMenu()" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">
           👥 Connectés (<span id="admin-guests-count">0</span>)
@@ -437,6 +447,11 @@
         <button class="btn-accent" onclick="setMode('madlibs_collect')">🕵️ Collecte secrète</button>
         <button class="btn-green" onclick="setMode('madlibs_show')">📜 Afficher le script</button>
       </div>
+      <label class="toggle-row">
+        <span>📺 Afficher aussi le script sur la TV</span>
+        <input type="checkbox" id="admin-ml-show-tv" checked onchange="toggleMadLibsShowOnTv()" />
+      </label>
+      <p id="admin-ml-tv-hint" style="font-size:0.78rem; color:var(--muted); margin-top:-0.35rem; margin-bottom:0.65rem;"></p>
       <div class="btn-grid" style="margin-bottom:0.65rem;">
         <button class="btn-dark" onclick="toggleAdminSlots()">✏️ Voir / éditer les mots</button>
         <button class="btn-red" onclick="resetMadLibs()">🔄 Effacer les mots</button>
@@ -496,7 +511,7 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.8";
+    const SLIDES_VERSION = "v1.9";
     const DEFAULT_SAVED_SLIDES = [
       {
         id: "mnaga_default",
@@ -662,7 +677,7 @@
     const viewMode = params.get("mode") || "guest";
     const guestBaseUrl = location.origin + location.pathname;
 
-    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "", slidesUrl: "", slidesTitle: "", madlibsId: "noel_default", madlibsReaderIds: [] };
+    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "", slidesUrl: "", slidesTitle: "", madlibsId: "noel_default", madlibsReaderIds: [], madlibsShowOnTv: true };
     let savedSlides = [...DEFAULT_SAVED_SLIDES];
     let dismissedDefaultSlides = [];
     let currentVotes = {};
@@ -769,7 +784,8 @@
       document.getElementById("tv-qr").classList.toggle("hidden", m !== "qr");
       document.getElementById("tv-poll").classList.toggle("hidden", m !== "poll");
       document.getElementById("tv-madlibs-collect").classList.toggle("hidden", m !== "madlibs_collect");
-      document.getElementById("tv-madlibs-show").classList.toggle("hidden", m !== "madlibs_show");
+      const showScriptOnTv = (m === "madlibs_show") && (currentState.madlibsShowOnTv !== false);
+      document.getElementById("tv-madlibs-show").classList.toggle("hidden", !showScriptOnTv);
 
       const hhOverlay = document.getElementById("tv-happenhoot");
       const hhFrame = document.getElementById("tv-hh-frame");
@@ -792,7 +808,7 @@
 
       if (m === "poll" && currentState.poll) renderTvPoll();
       if (m === "madlibs_collect") renderTvMadLibsCollect();
-      if (m === "madlibs_show") {
+      if (showScriptOnTv) {
         const tpl = getActiveMadLibsTemplate();
         document.getElementById("tv-ml-show-title").textContent = tpl.title || "🎬 Mad Libs";
         document.getElementById("tv-ml-script").innerHTML = renderMadLibsTemplateHtml(tpl.template, getActiveMadLibsWords());
@@ -1230,6 +1246,11 @@
         renderAdminEditor();
       };
 
+      window.toggleMadLibsShowOnTv = async () => {
+        const checked = document.getElementById("admin-ml-show-tv").checked;
+        await setDoc(stateRef, { madlibsShowOnTv: checked }, { merge: true });
+      };
+
       window.toggleMadLibsReaders = () => {
         document.getElementById("admin-ml-readers-box").classList.toggle("hidden");
         renderAdminMadLibsReaders();
@@ -1374,7 +1395,26 @@
         }))
         .sort((a, b) => Number(b.selected) - Number(a.selected) || b.lastSeen - a.lastSeen);
 
-      if (countEl) countEl.textContent = entries.filter(e => e.selected).length;
+      const selectedCount = entries.filter(e => e.selected).length;
+      if (countEl) countEl.textContent = selectedCount;
+      const showOnTv = currentState.madlibsShowOnTv !== false;
+      const tvChk = document.getElementById("admin-ml-show-tv");
+      if (tvChk) tvChk.checked = showOnTv;
+      const tvHint = document.getElementById("admin-ml-tv-hint");
+      if (tvHint) {
+        if (showOnTv) {
+          tvHint.style.color = "var(--muted)";
+          tvHint.textContent = selectedCount
+            ? `📺 Script affiché sur la TV + ${selectedCount} téléphone(s).`
+            : "📺 Script affiché sur la TV uniquement.";
+        } else if (selectedCount > 0) {
+          tvHint.style.color = "#6ee7b7";
+          tvHint.textContent = `📱 Téléphones uniquement (${selectedCount} comédien(s)) — la TV reste sur tes slides.`;
+        } else {
+          tvHint.style.color = "#fbbf24";
+          tvHint.textContent = "⚠️ TV masquée : pense à sélectionner au moins un comédien ci-dessous !";
+        }
+      }
       if (!listEl) return;
 
       if (!entries.length) {
