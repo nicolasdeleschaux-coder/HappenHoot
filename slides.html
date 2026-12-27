@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HAPPENING 2026 — v1.9.2</title>
+  <title>HAPPENING 2026 — v1.10</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -39,10 +39,16 @@
       position: relative; display: inline-flex; align-items: center; justify-content: center;
       margin-bottom: 1.4rem; padding: 14px 28px;
     }
-.tv-standby-logo img {
-  position: relative; z-index: 1; display: block;
-  width: min(860px, 88vw); max-height: 340px; height: auto;
-}
+    .tv-standby-logo::before {
+      content: ""; position: absolute; inset: -10px -24px; border-radius: 999px; z-index: 0;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,0.22) 0%, rgba(236,72,153,0.12) 45%, rgba(11,15,25,0) 75%);
+      filter: blur(12px); pointer-events: none;
+    }
+    .tv-standby-logo img {
+      position: relative; z-index: 1; display: block;
+      max-width: min(620px, 82vw); max-height: 240px; width: auto; height: auto;
+      filter: drop-shadow(0 0 18px rgba(255,255,255,0.35)) drop-shadow(0 12px 28px rgba(0,0,0,0.65));
+    }
     #emoji-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
     .floating-emoji {
       position: absolute; bottom: -60px; font-size: 3.2rem;
@@ -210,6 +216,41 @@
       width: 20px; height: 20px; margin: 0; accent-color: var(--green); cursor: pointer; flex-shrink: 0;
     }
 
+    .role-assign-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0.45rem 0.65rem; border-radius: 12px; background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border); margin-bottom: 0.45rem;
+    }
+    .role-assign-user { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 700; min-width: 0; }
+    .role-assign-select {
+      width: auto; min-width: 155px; margin-bottom: 0; padding: 0.35rem 0.55rem; font-size: 0.82rem;
+      border-radius: 10px;
+    }
+    .ml-masked-line {
+      padding: 0.55rem 0.8rem; border-radius: 10px; margin-bottom: 0.65rem;
+      background: rgba(255,255,255,0.04); border: 1px dashed rgba(255,255,255,0.16);
+      color: var(--muted); font-size: 0.9rem; font-style: italic;
+    }
+    .ml-cue-box {
+      padding: 1.1rem; border-radius: 16px;
+      background: rgba(245, 158, 11, 0.12); border: 2px solid var(--accent);
+      margin-bottom: 0.85rem;
+    }
+    .ml-cue-meta {
+      font-size: 0.8rem; font-weight: 700; color: var(--accent); margin-bottom: 0.45rem;
+      display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+    }
+    .ml-cue-next {
+      padding: 0.7rem 0.9rem; border-radius: 12px;
+      background: rgba(255,255,255,0.04); border: 1px dashed var(--border);
+      color: var(--muted); font-size: 0.92rem;
+    }
+    .cue-nav-bar {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5rem; align-items: center;
+      margin-bottom: 0.65rem;
+    }
+    .cue-nav-label { text-align: center; font-size: 0.82rem; font-weight: 800; color: #fde68a; }
+
     /* Admin helpers */
     .admin-slot-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
     .admin-slot-row input { margin-bottom: 0; padding: 0.45rem 0.6rem; font-size: 0.9rem; }
@@ -234,7 +275,7 @@
     <!-- Overlay QR Code -->
     <div id="tv-qr" class="tv-overlay hidden">
       <div class="tv-card">
-        <h1>HAPPENING 2026</h1>
+        <h1>MAKE NOUVEL ANNÉE GREAT AGAIN</h1>
         <p style="font-size:1.3rem; color:var(--muted);">Scannez le QR code pour participer en direct !</p>
         <div id="qr-box"></div>
         <div class="qr-url" id="qr-url-text"></div>
@@ -284,7 +325,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.9.2</span></strong>
+      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.10</span></strong>
       <button type="button" class="badge badge-btn" id="guest-pseudo-badge" title="Modifier mon pseudo ou mon avatar">Invité</button>
     </div>
 
@@ -337,7 +378,7 @@
     <!-- Mode Mad Libs : Scénario sur téléphone (comédiens sélectionnés) -->
     <div id="guest-madlibs-script" class="panel hidden">
       <div class="guest-script-header">
-        <span class="badge" style="background:rgba(245,158,11,0.22); color:#fde68a;">🎭 Ton scénario (Comédien)</span>
+        <span class="badge" id="guest-ml-role-badge" style="background:rgba(245,158,11,0.22); color:#fde68a;">🎭 Script complet</span>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn-dark btn-sm" onclick="changeGuestScriptFontSize(-2)">A-</button>
           <button type="button" class="btn-dark btn-sm" onclick="changeGuestScriptFontSize(2)">A+</button>
@@ -365,7 +406,7 @@
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div class="admin-topbar">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.9.2</span></strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.10</span></strong>
       <div class="admin-topbar-right">
         <button type="button" class="badge badge-btn" id="admin-guests-toggle" onclick="toggleGuestsMenu()" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">
           👥 Connectés (<span id="admin-guests-count">0</span>)
@@ -472,15 +513,28 @@
       </div>
 
       <div id="admin-ml-readers-box" class="hidden" style="margin-top:0.9rem; padding-top:0.9rem; border-top:1px solid var(--border);">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
-          <strong style="font-size:0.9rem; color:#fde68a;">🎭 Afficher le script sur leurs téléphones</strong>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-dark btn-sm" onclick="selectAllMadLibsReaders()">Tous</button>
-            <button type="button" class="btn-red btn-sm" onclick="clearMadLibsReaders()">Aucun</button>
+        <strong style="display:block; font-size:0.9rem; color:#fde68a; margin-bottom:0.35rem;">📖 Mode de lecture sur les téléphones</strong>
+        <select id="admin-ml-view-mode" onchange="setMadLibsViewMode(this.value)">
+          <option value="full">Script complet (toutes les répliques visibles)</option>
+          <option value="masked">Script complet (répliques des autres masquées)</option>
+          <option value="cue">Réplique par réplique (piloté par la régie)</option>
+        </select>
+
+        <div id="admin-ml-cue-controls" class="hidden" style="margin-bottom:0.75rem;">
+          <div class="cue-nav-bar">
+            <button type="button" class="btn-dark btn-sm" onclick="stepMadLibsCue(-1)">◀ Préc.</button>
+            <span class="cue-nav-label" id="admin-ml-cue-pos">Ligne 1 / 1</span>
+            <button type="button" class="btn-green btn-sm" onclick="stepMadLibsCue(1)">Suiv. ▶</button>
           </div>
+          <p id="admin-ml-cue-preview" style="font-size:0.8rem; color:var(--muted); background:rgba(0,0,0,0.25); padding:0.5rem 0.65rem; border-radius:10px;"></p>
         </div>
-        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.55rem;">Les invités sélectionnés recevront le texte complet dès que tu cliqueras sur « Afficher le script » (les autres garderont les emojis).</p>
-        <div id="admin-ml-readers-list" class="guests-list">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
+          <strong style="font-size:0.9rem; color:#fde68a;">🎭 Rôles des invités (sélection = script activé)</strong>
+          <button type="button" class="btn-red btn-sm" onclick="clearMadLibsReaders()">Réinitialiser</button>
+        </div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.55rem;">Affecte un rôle à chaque comédien. Les invités laissés sur « — Aucun (emojis) — » gardent le pavé d'emojis.</p>
+        <div id="admin-ml-readers-list">
           <span style="color:var(--muted); font-size:0.85rem;">Aucun invité connecté.</span>
         </div>
       </div>
@@ -521,7 +575,7 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.9.2";
+    const SLIDES_VERSION = "v1.10";
     const DEFAULT_SAVED_SLIDES = [
       {
         id: "mnaga_default",
@@ -649,22 +703,141 @@
 **[1]** — Joyeux Noël, [2].
 **[2]** — Joyeux Noël, [1].
 **NARRATEUR** — Ils s'embrassent passionnément sous la neige qui redouble d'intensité. La caméra s'élève lentement au-dessus du village tandis que la musique enfle… **FONDU AU BLANC.**`
+      },
+      {
+        id: "exploits_demo",
+        title: "🚀 Exploits Démesurés (Test 2 rôles)",
+        prompts: [
+          "Un surnom héroïque",
+          "Un titre de gloire",
+          "Un outil improbable",
+          "Un phénomène météo",
+          "Un animal géant",
+          "Un monument célèbre",
+          "Une boisson mystérieuse",
+          "Un record absurde",
+          "Un cri de victoire",
+          "Un objet du quotidien"
+        ],
+        template: `**TITAN** — Tu te souviens quand j'ai dompté le/la [5] avec un(e) simple [3] ?
+**ASTRA** — Facile ! Moi j'ai déplacé le/la [6] d'un seul coup de [10] pendant une tempête de/d' [4].
+**TITAN** — Oui, mais mon record de [8] en plein/pleine [4] tient toujours dans les livres !
+**ASTRA** — C'est parce que tu n'avais pas encore bu le/la [7] avant de tenter ton [2].
+**TITAN** — J'ai quand même sauvé trois galaxies en gardant mon/ma [10] intact(e).
+**ASTRA** — Moi j'ai fait vibrer le/la [6] rien qu'en hurlant « [9] ! » à l'aube.
+**TITAN** — Tu appelles ça un exploit ? Mon/Ma [1] a déjà battu le/la [8] deux fois.
+**ASTRA** — Alors trinque au/à la [7] avec moi, futur(e) [2], avant le prochain défi !
+**TITAN** — Marché conclu : si on survit au/à la [4], je t'offre le/la [5].
+**ASTRA** — Parfait, et si on gagne encore, on lance « [9] ! » sur toute la planète.`
       }
     ];
 
+    function normalizeRoleKey(role) {
+      return String(role || "").trim().toUpperCase().replace(/[^A-Z0-9À-ÖØ-öø-ÿ]+/g, "_");
+    }
+
+    function parseMadLibsLines(templateText) {
+      const rawLines = String(templateText || "").split(/\r?\n/).filter(l => l.trim().length > 0);
+      return rawLines.map((line, idx) => {
+        const m = line.match(/^\*\*([^*]+)\*\*\s*(?:—|-|–|:)?\s*(.*)$/);
+        if (m) {
+          const speaker = m[1].trim();
+          return {
+            idx,
+            speaker,
+            roleKey: normalizeRoleKey(speaker),
+            text: m[2].trim(),
+            raw: line
+          };
+        }
+        return { idx, speaker: "", roleKey: "", text: line.trim(), raw: line };
+      });
+    }
+
+    function getMadLibsAvailableRoles(tpl) {
+      const lines = parseMadLibsLines(tpl?.template || "");
+      const seen = new Map();
+      lines.forEach(l => {
+        if (l.roleKey && !seen.has(l.roleKey)) seen.set(l.roleKey, l.speaker);
+      });
+      return Array.from(seen.entries()).map(([key, label]) => ({ key, label }));
+    }
+
+    function formatMadLibsInline(text, words) {
+      let html = escapeHtml(text || "");
+      html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/\*([^*]+)\*/g, '<span class="ml-stage">$1</span>');
+      html = html.replace(/\[(\d+)\]/g, (_, numStr) => {
+        const n = Number(numStr);
+        const val = words[n]?.word;
+        return `<span class="ml-word">${escapeHtml(val || `[${n}]`)}</span>`;
+      });
+      return html;
+    }
+
     function renderMadLibsTemplateHtml(templateText, words) {
-      const lines = String(templateText || "").split(/\r?\n/).filter(l => l.trim().length > 0);
-      return lines.map(line => {
-        let html = escapeHtml(line);
-        html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-        html = html.replace(/\*([^*]+)\*/g, '<span class="ml-stage">$1</span>');
-        html = html.replace(/\[(\d+)\]/g, (_, numStr) => {
-          const n = Number(numStr);
-          const val = words[n]?.word;
-          return `<span class="ml-word">${escapeHtml(val || `[${n}]`)}</span>`;
-        });
-        return `<p>${html}</p>`;
+      return parseMadLibsLines(templateText).map(l => {
+        const prefix = l.speaker ? `<strong>${escapeHtml(l.speaker)}</strong> — ` : "";
+        return `<p>${prefix}${formatMadLibsInline(l.text, words)}</p>`;
       }).join("");
+    }
+
+    function renderGuestMadLibsScript(tpl, words, roleKey, viewMode, lineIdx) {
+      const lines = parseMadLibsLines(tpl?.template || "");
+      if (!lines.length) return "<p>Aucun texte disponible.</p>";
+      const safeIdx = Math.max(0, Math.min(lines.length - 1, Number(lineIdx) || 0));
+      const normRole = normalizeRoleKey(roleKey);
+
+      if (viewMode === "masked" && normRole) {
+        return lines.map(l => {
+          const isMine = !l.roleKey || l.roleKey === normRole || l.roleKey === "NARRATEUR";
+          if (!isMine) {
+            return `<div class="ml-masked-line">🔒 Réplique de ${escapeHtml(l.speaker)}</div>`;
+          }
+          const prefix = l.speaker ? `<strong>${escapeHtml(l.speaker)}</strong> — ` : "";
+          return `<p>${prefix}${formatMadLibsInline(l.text, words)}</p>`;
+        }).join("");
+      }
+
+      if (viewMode === "cue") {
+        const isNarrator = normRole === "NARRATEUR";
+        let matchIdx = -1;
+        for (let i = safeIdx; i < lines.length; i++) {
+          const rk = lines[i].roleKey;
+          if (!normRole || rk === normRole || (isNarrator && rk === "NARRATEUR")) {
+            matchIdx = i;
+            break;
+          }
+        }
+        if (matchIdx === -1) {
+          return `<div class="ml-masked-line">🎬 Tu as terminé toutes tes répliques pour cette scène !</div>`;
+        }
+        const cur = lines[matchIdx];
+        let nextLine = null;
+        for (let j = matchIdx + 1; j < lines.length; j++) {
+          const rk = lines[j].roleKey;
+          if (!normRole || rk === normRole || (isNarrator && rk === "NARRATEUR")) {
+            nextLine = lines[j];
+            break;
+          }
+        }
+        const curPrefix = cur.speaker ? `<strong>${escapeHtml(cur.speaker)}</strong> — ` : "";
+        const nextHtml = nextLine
+          ? `<div class="ml-cue-next"><strong>À suivre (ligne ${nextLine.idx + 1}) :</strong> ${formatMadLibsInline((nextLine.speaker ? nextLine.speaker + " — " : "") + nextLine.text, words)}</div>`
+          : `<div class="ml-cue-next">Dernière réplique de ta scène !</div>`;
+        return `
+          <div class="ml-cue-box">
+            <div class="ml-cue-meta">
+              <span>${normRole ? "Ta prochaine réplique" : "Réplique active"}</span>
+              <span>Ligne ${matchIdx + 1} / ${lines.length}</span>
+            </div>
+            <p style="margin:0; font-size:1.15em;">${curPrefix}${formatMadLibsInline(cur.text, words)}</p>
+          </div>
+          ${nextHtml}
+        `;
+      }
+
+      return renderMadLibsTemplateHtml(tpl.template, words);
     }
 
     function escapeHtml(str) {
@@ -687,7 +860,7 @@
     const viewMode = params.get("mode") || "guest";
     const guestBaseUrl = location.origin + location.pathname;
 
-    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "", slidesUrl: "", slidesTitle: "", madlibsId: "noel_default", madlibsReaderIds: [], madlibsShowOnTv: true };
+    let currentState = { mode: "slides", poll: null, hhQuiz: "", hhPin: "", slidesUrl: "", slidesTitle: "", madlibsId: "noel_default", madlibsReaderIds: [], madlibsRoleMap: {}, madlibsViewMode: "full", madlibsLineIdx: 0, madlibsShowOnTv: true };
     let savedSlides = [...DEFAULT_SAVED_SLIDES];
     let dismissedDefaultSlides = [];
     let currentVotes = {};
@@ -1022,7 +1195,9 @@
 
       const m = currentState.mode || "slides";
       const readerIds = Array.isArray(currentState.madlibsReaderIds) ? currentState.madlibsReaderIds : [];
-      const isSelectedReader = (m === "madlibs_show") && readerIds.includes(myClientId);
+      const roleMap = (currentState.madlibsRoleMap && typeof currentState.madlibsRoleMap === "object") ? currentState.madlibsRoleMap : {};
+      const myRoleKey = roleMap[myClientId] || "";
+      const isSelectedReader = (m === "madlibs_show") && (readerIds.includes(myClientId) || Boolean(myRoleKey));
 
       const showEmojis = (m === "slides" || m === "qr" || (m === "madlibs_show" && !isSelectedReader));
       document.getElementById("guest-emojis").classList.toggle("hidden", !showEmojis);
@@ -1036,7 +1211,17 @@
 
       if (isSelectedReader) {
         const tpl = getActiveMadLibsTemplate();
-        const html = renderMadLibsTemplateHtml(tpl.template, getActiveMadLibsWords());
+        const vMode = currentState.madlibsViewMode || "full";
+        const lIdx = Number(currentState.madlibsLineIdx) || 0;
+        const roles = getMadLibsAvailableRoles(tpl);
+        const roleLabel = roles.find(r => r.key === myRoleKey)?.label || myRoleKey;
+        const badgeEl = document.getElementById("guest-ml-role-badge");
+        if (badgeEl) {
+          if (vMode === "cue") badgeEl.textContent = roleLabel ? `🎭 ${roleLabel} • Réplique` : "🎭 Réplique active";
+          else if (vMode === "masked") badgeEl.textContent = roleLabel ? `🎭 ${roleLabel} • Masqué` : "🎭 Script complet";
+          else badgeEl.textContent = roleLabel ? `🎭 ${roleLabel}` : "🎭 Script complet";
+        }
+        const html = renderGuestMadLibsScript(tpl, getActiveMadLibsWords(), myRoleKey, vMode, lIdx);
         document.getElementById("guest-ml-script-title").textContent = tpl.title || "🎬 Mad Libs";
         if (html !== lastGuestScriptHtml) {
           lastGuestScriptHtml = html;
@@ -1266,19 +1451,38 @@
         renderAdminMadLibsReaders();
       };
 
-      window.toggleMadLibsReader = async (gid) => {
-        const prev = Array.isArray(currentState.madlibsReaderIds) ? currentState.madlibsReaderIds : [];
-        const next = prev.includes(gid) ? prev.filter(id => id !== gid) : [...prev, gid];
-        await setDoc(stateRef, { madlibsReaderIds: next }, { merge: true });
+      window.setMadLibsViewMode = async (mode) => {
+        await setDoc(stateRef, { madlibsViewMode: mode || "full" }, { merge: true });
       };
 
-      window.selectAllMadLibsReaders = async () => {
-        const ids = Object.entries(currentGuests).filter(([, g]) => g && g.pseudo).map(([id]) => id);
-        await setDoc(stateRef, { madlibsReaderIds: ids }, { merge: true });
+      window.stepMadLibsCue = async (delta) => {
+        const tpl = getActiveMadLibsTemplate();
+        const total = Math.max(1, parseMadLibsLines(tpl.template).length);
+        const cur = Number(currentState.madlibsLineIdx) || 0;
+        const next = Math.max(0, Math.min(total - 1, cur + delta));
+        await setDoc(stateRef, { madlibsLineIdx: next }, { merge: true });
+      };
+
+      window.setMadLibsGuestRole = async (gid, roleKey) => {
+        const prevMap = (currentState.madlibsRoleMap && typeof currentState.madlibsRoleMap === "object")
+          ? { ...currentState.madlibsRoleMap }
+          : {};
+        const prevReaders = new Set(Array.isArray(currentState.madlibsReaderIds) ? currentState.madlibsReaderIds : []);
+        if (roleKey) {
+          prevMap[gid] = roleKey;
+          prevReaders.add(gid);
+        } else {
+          delete prevMap[gid];
+          prevReaders.delete(gid);
+        }
+        await setDoc(stateRef, {
+          madlibsRoleMap: prevMap,
+          madlibsReaderIds: Array.from(prevReaders)
+        }, { merge: true });
       };
 
       window.clearMadLibsReaders = async () => {
-        await setDoc(stateRef, { madlibsReaderIds: [] }, { merge: true });
+        await setDoc(stateRef, { madlibsReaderIds: [], madlibsRoleMap: {}, madlibsLineIdx: 0 }, { merge: true });
       };
 
       window.toggleMadLibsManager = () => {
@@ -1390,22 +1594,42 @@
     }
 
     function renderAdminMadLibsReaders() {
+      const roleMap = (currentState.madlibsRoleMap && typeof currentState.madlibsRoleMap === "object") ? currentState.madlibsRoleMap : {};
       const selectedIds = Array.isArray(currentState.madlibsReaderIds) ? currentState.madlibsReaderIds : [];
       const countEl = document.getElementById("admin-ml-readers-count");
       const listEl = document.getElementById("admin-ml-readers-list");
 
+      const tpl = getActiveMadLibsTemplate();
+      const roles = getMadLibsAvailableRoles(tpl);
+      const lines = parseMadLibsLines(tpl.template);
+      const vMode = currentState.madlibsViewMode || "full";
+      const lIdx = Math.max(0, Math.min(Math.max(0, lines.length - 1), Number(currentState.madlibsLineIdx) || 0));
+
+      const viewSel = document.getElementById("admin-ml-view-mode");
+      if (viewSel) viewSel.value = vMode;
+
+      const cueBox = document.getElementById("admin-ml-cue-controls");
+      if (cueBox) {
+        cueBox.classList.toggle("hidden", vMode !== "cue");
+        const posEl = document.getElementById("admin-ml-cue-pos");
+        const prevEl = document.getElementById("admin-ml-cue-preview");
+        if (posEl) posEl.textContent = `Ligne ${lIdx + 1} / ${Math.max(1, lines.length)}`;
+        if (prevEl && lines[lIdx]) {
+          const cur = lines[lIdx];
+          prevEl.textContent = (cur.speaker ? cur.speaker + " — " : "") + cur.text;
+        }
+      }
+
       const entries = Object.entries(currentGuests)
         .filter(([, g]) => g && g.pseudo)
-        .map(([id, g]) => ({
-          id,
-          pseudo: g.pseudo,
-          avatar: g.avatar || "🦊",
-          selected: selectedIds.includes(id),
-          lastSeen: g.lastSeen || 0
-        }))
-        .sort((a, b) => Number(b.selected) - Number(a.selected) || b.lastSeen - a.lastSeen);
+        .map(([id, g]) => {
+          const roleKey = roleMap[id] || "";
+          const active = Boolean(roleKey) || selectedIds.includes(id);
+          return { id, pseudo: g.pseudo, avatar: g.avatar || "🦊", roleKey, active, lastSeen: g.lastSeen || 0 };
+        })
+        .sort((a, b) => Number(b.active) - Number(a.active) || b.lastSeen - a.lastSeen);
 
-      const selectedCount = entries.filter(e => e.selected).length;
+      const selectedCount = entries.filter(e => e.active).length;
       if (countEl) countEl.textContent = selectedCount;
       const showOnTv = currentState.madlibsShowOnTv !== false;
       const tvChk = document.getElementById("admin-ml-show-tv");
@@ -1422,7 +1646,7 @@
           tvHint.textContent = `📱 Téléphones uniquement (${selectedCount} comédien(s)) — la TV reste sur tes slides.`;
         } else {
           tvHint.style.color = "#fbbf24";
-          tvHint.textContent = "⚠️ TV masquée : pense à sélectionner au moins un comédien ci-dessous !";
+          tvHint.textContent = "⚠️ TV masquée : pense à affecter au moins un rôle ci-dessous !";
         }
       }
       if (!listEl) return;
@@ -1432,13 +1656,23 @@
         return;
       }
 
-      listEl.innerHTML = entries.map(g => `
-        <button type="button" class="reader-chip ${g.selected ? "selected" : ""}" onclick="toggleMadLibsReader('${escapeHtml(g.id)}')">
-          <span>${g.selected ? "✅" : "⬜"}</span>
-          <span>${escapeHtml(g.avatar)}</span>
-          <span>${escapeHtml(g.pseudo)}</span>
-        </button>
-      `).join("");
+      listEl.innerHTML = entries.map(g => {
+        const opts = [
+          `<option value="" ${!g.roleKey ? "selected" : ""}>— Aucun (emojis) —</option>`,
+          ...roles.map(r => `<option value="${escapeHtml(r.key)}" ${g.roleKey === r.key ? "selected" : ""}>${escapeHtml(r.label)}</option>`)
+        ].join("");
+        return `
+          <div class="role-assign-row">
+            <div class="role-assign-user">
+              <span>${escapeHtml(g.avatar)}</span>
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(g.pseudo)}</span>
+            </div>
+            <select class="role-assign-select" onchange="setMadLibsGuestRole('${escapeHtml(g.id)}', this.value)">
+              ${opts}
+            </select>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderAdminSlides() {
