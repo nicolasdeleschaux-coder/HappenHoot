@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HAPPENING 2026 — v1.10.1</title>
+  <title>HAPPENING 2026 — v1.10.2</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -246,6 +246,15 @@
     }
     .cue-nav-label { text-align: center; font-size: 0.82rem; font-weight: 800; color: #fde68a; }
 
+    .emoji-stats-drawer { border-color: rgba(245, 158, 11, 0.45); background: rgba(34, 24, 14, 0.96); }
+    .emoji-stat-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+      padding: 0.5rem 0.75rem; border-radius: 12px; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border); margin-bottom: 0.45rem; font-size: 0.9rem;
+    }
+    .emoji-stat-user { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; min-width: 0; }
+    .emoji-stat-breakdown { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
+
     /* Admin helpers */
     .admin-slot-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
     .admin-slot-row input { margin-bottom: 0; padding: 0.45rem 0.6rem; font-size: 0.9rem; }
@@ -320,7 +329,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.10.1</span></strong>
+      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.10.2</span></strong>
       <button type="button" class="badge badge-btn" id="guest-pseudo-badge" title="Modifier mon pseudo ou mon avatar">Invité</button>
     </div>
 
@@ -401,12 +410,12 @@
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div class="admin-topbar">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.10.1</span></strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.10.2</span></strong>
       <div class="admin-topbar-right">
         <button type="button" class="badge badge-btn" id="admin-guests-toggle" onclick="toggleGuestsMenu()" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">
           👥 Connectés (<span id="admin-guests-count">0</span>)
         </button>
-        <button type="button" class="badge badge-btn" id="admin-emoji-counter-btn" onclick="resetAdminEmojiCounter()" title="Compteur privé d'emojis reçus (cliquer pour remettre à 0)" style="background:rgba(245,158,11,0.18); color:#fde68a; border-color:rgba(245,158,11,0.45);">
+        <button type="button" class="badge badge-btn" id="admin-emoji-counter-btn" onclick="toggleEmojiStatsMenu()" title="Voir le détail des emojis envoyés par joueur" style="background:rgba(245,158,11,0.18); color:#fde68a; border-color:rgba(245,158,11,0.45);">
           ✨ <span id="admin-emoji-count">0</span>
         </button>
         <span class="badge" id="admin-current-mode">Mode : slides</span>
@@ -425,6 +434,18 @@
       <p style="font-size:0.78rem; color:var(--muted); margin-top:0.35rem;">🟢 Actif récemment • ⚪ En veille / déconnecté (cliquer sur ✕ pour retirer)</p>
       <div id="admin-guests-list" class="guests-list">
         <span style="color:var(--muted); font-size:0.85rem;">Aucun invité connecté pour le moment.</span>
+      </div>
+    </div>
+
+    <!-- Menu privé : Emojis envoyés par joueur -->
+    <div id="admin-emoji-stats-panel" class="panel emoji-stats-drawer hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <h2 style="margin:0; color:#fde68a; font-size:1.05rem;">✨ Emojis envoyés par joueur (privé)</h2>
+        <button type="button" class="btn-dark btn-sm" onclick="toggleEmojiStatsMenu()">✕</button>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin-top:0.35rem;">Comptage cumulé de la soirée (aucune remise à zéro).</p>
+      <div id="admin-emoji-stats-list" style="margin-top:0.6rem; max-height:240px; overflow-y:auto;">
+        <span style="color:var(--muted); font-size:0.85rem;">Aucun emoji envoyé pour le moment.</span>
       </div>
     </div>
 
@@ -573,7 +594,7 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.10.1";
+    const SLIDES_VERSION = "v1.10.2";
     const DEFAULT_SAVED_SLIDES = [
       {
         id: "mnaga_default",
@@ -854,6 +875,7 @@
     const savedSlidesRef = doc(db, COLLECTION, "saved_slides");
     const madlibsTemplatesRef = doc(db, COLLECTION, "madlibs_templates");
     const madlibsClaimsRef = doc(db, COLLECTION, "madlibs_claims");
+    const emojiStatsRef = doc(db, COLLECTION, "emoji_stats");
 
     const params = new URLSearchParams(location.search);
     const viewMode = params.get("mode") || "guest";
@@ -868,6 +890,7 @@
     let allMadLibsWords = {};
     let allMadLibsClaims = {};
     let adminEmojiCount = 0;
+    let currentEmojiStats = {};
     let editingMadLibsTplId = null;
 
     function getActiveMadLibsTemplate() {
@@ -1117,7 +1140,21 @@
           if (emojiLocked) return;
           emojiLocked = true;
           document.querySelectorAll(".emoji-btn").forEach(x => x.disabled = true);
-          await setDoc(emojiRef, { emoji: em, id: Date.now() + Math.random(), x: 8 + Math.random() * 84 });
+          await setDoc(emojiRef, { emoji: em, id: Date.now() + Math.random(), x: 8 + Math.random() * 84, by: myClientId, pseudo: myPseudo || "Invité", avatar: myAvatar || "🦊" });
+          try {
+            const prevUser = currentEmojiStats[myClientId] || { pseudo: myPseudo || "Invité", avatar: myAvatar || "🦊", total: 0, counts: {} };
+            const prevCounts = (prevUser.counts && typeof prevUser.counts === "object") ? { ...prevUser.counts } : {};
+            prevCounts[em] = (Number(prevCounts[em]) || 0) + 1;
+            await setDoc(emojiStatsRef, {
+              [myClientId]: {
+                pseudo: myPseudo || prevUser.pseudo || "Invité",
+                avatar: myAvatar || prevUser.avatar || "🦊",
+                total: (Number(prevUser.total) || 0) + 1,
+                counts: prevCounts,
+                lastSeen: Date.now()
+              }
+            }, { merge: true });
+          } catch (e) {}
           setTimeout(() => {
             emojiLocked = false;
             document.querySelectorAll(".emoji-btn").forEach(x => x.disabled = false);
@@ -1338,16 +1375,9 @@
     // ==================== LOGIQUE VUE ADMIN ====================
     if (viewMode === "admin") {
       document.getElementById("admin-view").classList.remove("hidden");
-      let lastAdminEmojiSeen = null;
-      onSnapshot(emojiRef, (snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data();
-        if (lastAdminEmojiSeen === null) { lastAdminEmojiSeen = data.id; return; }
-        if (data.id === lastAdminEmojiSeen) return;
-        lastAdminEmojiSeen = data.id;
-        adminEmojiCount++;
-        const el = document.getElementById("admin-emoji-count");
-        if (el) el.textContent = String(adminEmojiCount);
+      onSnapshot(emojiStatsRef, (snap) => {
+        currentEmojiStats = snap.exists() ? snap.data() : {};
+        renderAdminEmojiStats();
       });
 
       window.setMode = async (mode) => {
@@ -1369,10 +1399,9 @@
         await setDoc(guestsRef, {});
       };
 
-      window.resetAdminEmojiCounter = () => {
-        adminEmojiCount = 0;
-        const el = document.getElementById("admin-emoji-count");
-        if (el) el.textContent = "0";
+      window.toggleEmojiStatsMenu = () => {
+        document.getElementById("admin-emoji-stats-panel").classList.toggle("hidden");
+        renderAdminEmojiStats();
       };
 
       window.toggleSlidesManager = () => {
@@ -1474,6 +1503,7 @@
       onSnapshot(guestsRef, (snap) => {
         currentGuests = snap.exists() ? snap.data() : {};
         renderAdminGuests();
+        renderAdminEmojiStats();
       });
 
       // Rafraîchit le statut en ligne/veille toutes les 20s côté admin
@@ -1630,6 +1660,55 @@
         editingMadLibsTplId = null;
         document.getElementById("admin-ml-mgr-status").textContent = "Scénario supprimé.";
       };
+    }
+
+    function renderAdminEmojiStats() {
+      const entries = Object.entries(currentEmojiStats)
+        .filter(([, u]) => u && (Number(u.total) > 0 || u.pseudo))
+        .map(([id, u]) => {
+          const liveGuest = currentGuests[id];
+          const counts = (u.counts && typeof u.counts === "object") ? u.counts : {};
+          const topEmojis = Object.entries(counts)
+            .sort((a, b) => Number(b[1]) - Number(a[1]))
+            .slice(0, 3)
+            .map(([em, n]) => `${em}×${n}`)
+            .join(" ");
+          return {
+            id,
+            pseudo: (liveGuest && liveGuest.pseudo) || u.pseudo || "Invité",
+            avatar: (liveGuest && liveGuest.avatar) || u.avatar || "🦊",
+            total: Number(u.total) || 0,
+            topEmojis
+          };
+        })
+        .filter(e => e.total > 0)
+        .sort((a, b) => b.total - a.total || a.pseudo.localeCompare(b.pseudo));
+
+      const totalAll = entries.reduce((acc, e) => acc + e.total, 0);
+      adminEmojiCount = totalAll;
+      const countEl = document.getElementById("admin-emoji-count");
+      if (countEl) countEl.textContent = String(totalAll);
+
+      const listEl = document.getElementById("admin-emoji-stats-list");
+      if (!listEl) return;
+
+      if (!entries.length) {
+        listEl.innerHTML = `<span style="color:var(--muted); font-size:0.85rem;">Aucun emoji envoyé pour le moment.</span>`;
+        return;
+      }
+
+      listEl.innerHTML = entries.map(e => `
+        <div class="emoji-stat-row">
+          <div class="emoji-stat-user">
+            <span>${escapeHtml(e.avatar)}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(e.pseudo)}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.55rem;">
+            <span class="emoji-stat-breakdown">${escapeHtml(e.topEmojis)}</span>
+            <span class="badge" style="background:rgba(245,158,11,0.22); color:#fde68a;">${e.total}</span>
+          </div>
+        </div>
+      `).join("");
     }
 
     function renderAdminGuests() {
