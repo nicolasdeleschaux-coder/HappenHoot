@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HAPPENING 2026 — v1.10.2</title>
+  <title>HAPPENING 2026 — v1.10.3</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -279,7 +279,7 @@
     <!-- Overlay QR Code -->
     <div id="tv-qr" class="tv-overlay hidden">
       <div class="tv-card">
-        <h1>MAKE NOUVEL ANNÉE GREAT AGAIN</h1>
+        <h1>HAPPENING 2026</h1>
         <p style="font-size:1.3rem; color:var(--muted);">Scannez le QR code pour participer en direct !</p>
         <div id="qr-box"></div>
         <div class="qr-url" id="qr-url-text"></div>
@@ -329,7 +329,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.10.2</span></strong>
+      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.10.3</span></strong>
       <button type="button" class="badge badge-btn" id="guest-pseudo-badge" title="Modifier mon pseudo ou mon avatar">Invité</button>
     </div>
 
@@ -410,7 +410,7 @@
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div class="admin-topbar">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.10.2</span></strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.10.3</span></strong>
       <div class="admin-topbar-right">
         <button type="button" class="badge badge-btn" id="admin-guests-toggle" onclick="toggleGuestsMenu()" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">
           👥 Connectés (<span id="admin-guests-count">0</span>)
@@ -581,7 +581,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, doc, setDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot, deleteField, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== FIREBASE CONFIGURATION ====================
     const firebaseConfig = {
@@ -594,11 +594,11 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.10.2";
+    const SLIDES_VERSION = "v1.10.3";
     const DEFAULT_SAVED_SLIDES = [
       {
         id: "mnaga_default",
-        title: "Make Nouvel Année Great Again (principale)",
+        title: "Make Nouvelle Année Great Again (principale)",
         url: "https://docs.google.com/presentation/d/e/2PACX-1vSFPflrxliOjfTtjjxUNygk05HjgRzNuQ-RbzObFCEaW9CFJuxBg0AKNk2VNqjzxoXIzrsDRmdfLihK/embed?start=false&loop=false&delayms=3000&rm=minimal"
       },
       {
@@ -1142,15 +1142,12 @@
           document.querySelectorAll(".emoji-btn").forEach(x => x.disabled = true);
           await setDoc(emojiRef, { emoji: em, id: Date.now() + Math.random(), x: 8 + Math.random() * 84, by: myClientId, pseudo: myPseudo || "Invité", avatar: myAvatar || "🦊" });
           try {
-            const prevUser = currentEmojiStats[myClientId] || { pseudo: myPseudo || "Invité", avatar: myAvatar || "🦊", total: 0, counts: {} };
-            const prevCounts = (prevUser.counts && typeof prevUser.counts === "object") ? { ...prevUser.counts } : {};
-            prevCounts[em] = (Number(prevCounts[em]) || 0) + 1;
             await setDoc(emojiStatsRef, {
               [myClientId]: {
-                pseudo: myPseudo || prevUser.pseudo || "Invité",
-                avatar: myAvatar || prevUser.avatar || "🦊",
-                total: (Number(prevUser.total) || 0) + 1,
-                counts: prevCounts,
+                pseudo: myPseudo || "Invité",
+                avatar: myAvatar || "🦊",
+                total: increment(1),
+                counts: { [em]: increment(1) },
                 lastSeen: Date.now()
               }
             }, { merge: true });
