@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HAPPENING 2026 — v1.10</title>
+  <title>HAPPENING 2026 — v1.10.1</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -37,17 +37,12 @@
     .tv-standby-inner p { font-size: 1.2rem; color: var(--muted); }
     .tv-standby-logo {
       position: relative; display: inline-flex; align-items: center; justify-content: center;
-      margin-bottom: 1.4rem; padding: 14px 28px;
-    }
-    .tv-standby-logo::before {
-      content: ""; position: absolute; inset: -10px -24px; border-radius: 999px; z-index: 0;
-      background: radial-gradient(ellipse at center, rgba(255,255,255,0.22) 0%, rgba(236,72,153,0.12) 45%, rgba(11,15,25,0) 75%);
-      filter: blur(12px); pointer-events: none;
+      margin-bottom: 1.6rem; padding: 10px 16px;
     }
     .tv-standby-logo img {
       position: relative; z-index: 1; display: block;
-      max-width: min(620px, 82vw); max-height: 240px; width: auto; height: auto;
-      filter: drop-shadow(0 0 18px rgba(255,255,255,0.35)) drop-shadow(0 12px 28px rgba(0,0,0,0.65));
+      width: min(930px, 92vw); max-height: 360px; height: auto;
+      filter: none;
     }
     #emoji-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
     .floating-emoji {
@@ -325,7 +320,7 @@
   <!-- ==================== 2. VUE INVITÉ (défaut) ==================== -->
   <div id="guest-view" class="mobile-shell hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.10</span></strong>
+      <strong style="color:var(--accent);">🎉 HAPPENING 2026 <span style="font-size:0.75rem; color:var(--muted);">v1.10.1</span></strong>
       <button type="button" class="badge badge-btn" id="guest-pseudo-badge" title="Modifier mon pseudo ou mon avatar">Invité</button>
     </div>
 
@@ -406,10 +401,13 @@
   <!-- ==================== 3. VUE RÉGIE ADMIN (?mode=admin) ==================== -->
   <div id="admin-view" class="mobile-shell hidden">
     <div class="admin-topbar">
-      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.10</span></strong>
+      <strong style="color:var(--accent);">🎛️ Régie Animateur <span style="font-size:0.75rem; color:var(--muted);">v1.10.1</span></strong>
       <div class="admin-topbar-right">
         <button type="button" class="badge badge-btn" id="admin-guests-toggle" onclick="toggleGuestsMenu()" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">
           👥 Connectés (<span id="admin-guests-count">0</span>)
+        </button>
+        <button type="button" class="badge badge-btn" id="admin-emoji-counter-btn" onclick="resetAdminEmojiCounter()" title="Compteur privé d'emojis reçus (cliquer pour remettre à 0)" style="background:rgba(245,158,11,0.18); color:#fde68a; border-color:rgba(245,158,11,0.45);">
+          ✨ <span id="admin-emoji-count">0</span>
         </button>
         <span class="badge" id="admin-current-mode">Mode : slides</span>
       </div>
@@ -575,7 +573,7 @@
       measurementId: "G-Q9VJ7MTENQ"
     };
 
-    const SLIDES_VERSION = "v1.10";
+    const SLIDES_VERSION = "v1.10.1";
     const DEFAULT_SAVED_SLIDES = [
       {
         id: "mnaga_default",
@@ -602,7 +600,7 @@
     }
     const HAPPENHOOT_URL = "./index.html";
     const COLLECTION = "happening_2026";
-    const EMOJIS = ["😂", "👏", "🔥", "🎉", "🥂", "😱", "❤️", "👎"];
+    const EMOJIS = ["😂", "👏", "🔥", "🎉", "🥂", "😱", "❤️", "👎", "💩", "🤡", "🫠", "🫡", "🤮"];
     const AVATARS = [
       "🦊","🐼","🦁","🐸","🐙","🦄","🐶","🐱","🐻","🐨","🐯","🐵",
       "🐧","🦉","🦖","🐝","🦋","🐢","🦈","🐳","🦝","🦥","🐉","🦩",
@@ -664,19 +662,19 @@
         ],
         template: `*Note pour les comédiens : jouez la scène avec le plus grand sérieux, comme un vrai téléfilm de Noël de TF1.*
 **NARRATEUR** — Bonsoir à tous, et bienvenue dans le grand final de notre téléfilm de Noël ! Avant que les flocons ne commencent à tomber, laissez-moi vous présenter les quatre héros de ce soir :
-**NARRATEUR** — Tout d'abord, **[1]**, brillante citadine venue de/d' [23], au cœur brisé mais aux talons impeccables. Face à elle, **[2]**, l'artisan au grand cœur qui tient le/la [10] du village. À ses côtés, **[3]**, sa fidèle complice, toujours prête à sprinter dans la neige. Et enfin, **[4]**, le chauffeur de/d' [6] philosophe, témoin de toutes les histoires d'amour du canton.
-**NARRATEUR** — Extérieur. Place du village. Il est 23 heures 55. La neige tombe à gros flocons sous un immense sapin illuminé. Un(e) [6] est garé(e), moteur allumé. Le cœur lourd, [4] charge la grosse valise de [1] dans le coffre…
-**[4]** *(refermant le coffre)* — Et voilà, Mademoiselle. Bon, je ne veux pas vous presser, mais si on veut attraper le dernier train de [5], il va falloir…
+**NARRATEUR** — Tout d'abord, **[1]**, brillante citadine venue de/d' [23], au cœur brisé mais aux talons impeccables. Face à elle, **[2]**, l'artisan au grand cœur qui tient le/la [10] du village. À ses côtés, **[3]**, sa fidèle complice, toujours prête à sprinter dans la neige. Et enfin, **Monsieur [4]**, le chauffeur de/d' [6] philosophe, témoin de toutes les histoires d'amour du canton.
+**NARRATEUR** — Extérieur. Place du village. Il est 23 heures 55. La neige tombe à gros flocons sous un immense sapin illuminé. Un(e) [6] est garé(e), moteur allumé. Le cœur lourd, Monsieur [4] charge la grosse valise de [1] dans le coffre…
+**Monsieur [4]** *(refermant le coffre)* — Et voilà, Mademoiselle. Bon, je ne veux pas vous presser, mais si on veut attraper le dernier train de [5], il va falloir…
 **NARRATEUR** — Soudain, des cris déchirent la nuit glaciale ! Au bout de la rue, [2] surgit en courant à toutes jambes, talonné par [3].
 **[2]** *(criant)* — [1] ! Attends ! Ne monte pas dans ce/cette [6] !
 **[3]** *(criant derrière lui)* — [2], ralentis, j'ai failli me casser un(e) [7] ! [1], attends !
-**[4]** *(souriant, ravi du spectacle)* — Ah ! Enfin ! Je savais bien que je ne devais pas passer la seconde trop vite.
+**Monsieur [4]** *(souriant, ravi du spectacle)* — Ah ! Enfin ! Je savais bien que je ne devais pas passer la seconde trop vite.
 **[1]** *(stupéfaite)* — [2] ? [3] ? Qu'est-ce que vous faites là tous les deux ? [2], il fait un froid de/d' [8], tu n'as même pas mis de/d' [9] !
 **[2]** *(haletant, lui tendant l'objet)* — C'est parce que… j'avais le tien / la tienne. Tu l'as oublié(e) au/à la [10].
 **[3]** *(reprenant son souffle)* — Et moi je lui ai couru après pour lui dire qu'il avait oublié son/sa [25], son/sa [26], et accessoirement son/sa [11].
 **[1]** *(un peu froide, sur la défensive)* — Écoutez, c'est très gentil de vous être déplacés, vraiment, mais vous n'avez pas à vous justifier. Tout à l'heure, devant le/la [12], je vous ai vus tous les deux… Je comprends. Vous êtes d'ici, vous avez une histoire, et moi je ne suis que la fille de/d' [23] qui débarque en décembre avec ses [13] et ses talons inadaptés.
-**[4]** *(s'avançant un peu)* — Oh là, attendez, c'est un quiproquo de fin de troisième acte, ça ! Je connais par cœur. Laissez-le parler, Mademoiselle !
-**[3]** *(se redressant, agitant un dossier)* — Merci, [4] ! [1], je suis [14] ! Et je suis accessoirement mariée depuis six ans à [15], le/la [16] !
+**Monsieur [4]** *(s'avançant un peu)* — Oh là, attendez, c'est un quiproquo de fin de troisième acte, ça ! Je connais par cœur. Laissez-le parler, Mademoiselle !
+**[3]** *(se redressant, agitant un dossier)* — Merci, Monsieur [4] ! [1], je suis [14] ! Et je suis accessoirement mariée depuis six ans à [15], le/la [16] !
 **NARRATEUR** — Un silence de plomb s'abat sur la place. Un flocon vient délicatement se poser sur le nez de [1].
 **[1]** — Quoi ? Mais… vous vous teniez dans les bras devant le/la [12] !
 **[2]** — Parce qu'elle venait de m'annoncer que le rachat du/de la [10] avait été annulé ! Ton patron a retiré son offre ce matin !
@@ -684,18 +682,18 @@
 **[1]** *(baissant les yeux, un petit sourire en coin)* — Oui… je sais.
 **[2]** *(fronçant les sourcils)* — Tu sais ?
 **[1]** — J'ai appelé mon patron à l'aube. Je lui ai dit que mon rapport était négatif, que le village n'était pas rentable… et j'ai démissionné.
-**[4]** *(sifflant d'admiration)* — Alors là, [17] ! Ça, c'est du/de la grand(e) [27].
+**Monsieur [4]** *(sifflant d'admiration)* — Alors là, [17] ! Ça, c'est du/de la grand(e) [27].
 **[2]** *(bouche bée, faisant un pas vers elle)* — Tu as quitté ton poste pour sauver mon/ma [10] ?
 **[1]** — Ne te flatte pas trop, je l'ai surtout fait pour sauver tes [18]. *(Sa voix se brise légèrement.)* Et quand je suis revenue te le dire et que je t'ai vu avec [3], j'ai cru que… que ma place n'était plus ici.
 **[3]** *(donnant un léger coup de coude à [2])* — Bon, [2], c'est maintenant que tu dis le truc que tu as répété tout le long de la rue. Et sans [19], s'il te plaît.
 **[2]** *(prenant une grande inspiration, s'approchant de [1])* — [1], depuis que tu es arrivée ici il y a deux semaines, tu as mis un bazar monstre dans ma vie. Tu as critiqué mon/ma [20], tu as failli mettre le feu au/à la [21], et tu m'as fait aimer les [22] que je détestais depuis vingt ans.
 **[1]** *(riant à travers une larme)* — C'est censé être une déclaration ou un acte d'accusation ?
 **[2]** — C'est ma façon maladroite de te dire que je n'ai aucune envie de te voir monter dans ce/cette [6]. [23] a déjà tout ce qu'il lui faut. Moi, il me manque toi.
-**NARRATEUR** — Le silence retombe. Le moteur du/de la [6] ronronne doucement. [1] regarde [2] droit dans les yeux, jette un regard complice à [3], puis se tourne lentement vers [4].
-**[1]** — [4]… je suis vraiment désolée, je vais vous payer la course, mais je crois que je vais rater mon train.
-**[4]** *(ouvrant déjà le coffre)* — Gardez votre argent, Mademoiselle ! De toute façon, entre nous, je n'avais même pas mis le compteur. Je sentais bien qu'on n'irait jamais à la gare.
-**[3]** *(souriant, reculant vers le/la [6])* — Allez, [4], puisque vous êtes là, vous me déposez chez moi ? Je crois qu'on est de trop.
-**[4]** — Avec plaisir, Maître ! *(Clin d'œil au couple.)* Joyeux Noël les amoureux !
+**NARRATEUR** — Le silence retombe. Le moteur du/de la [6] ronronne doucement. [1] regarde [2] droit dans les yeux, jette un regard complice à [3], puis se tourne lentement vers Monsieur [4].
+**[1]** — Monsieur [4]… je suis vraiment désolée, je vais vous payer la course, mais je crois que je vais rater mon train.
+**Monsieur [4]** *(ouvrant déjà le coffre)* — Gardez votre argent, Mademoiselle ! De toute façon, entre nous, je n'avais même pas mis le compteur. Je sentais bien qu'on n'irait jamais à la gare.
+**[3]** *(souriant, reculant vers le/la [6])* — Allez, Monsieur [4], puisque vous êtes là, vous me déposez chez moi ? Je crois qu'on est de trop.
+**Monsieur [4]** — Avec plaisir, Maître ! *(Clin d'œil au couple.)* Joyeux Noël les amoureux !
 **NARRATEUR** — [3] grimpe à bord et le/la [6] s'éloigne doucement dans la nuit enneigée. [2] s'approche alors de [1] et passe délicatement le/la [9] autour de son cou.
 **[1]** — Tu sais que je n'ai plus de travail, plus d'appartement dans un mois, et que je suis nulle en [24] ?
 **[2]** — Ça tombe bien, j'ai besoin de quelqu'un pour gérer les comptes… et pour goûter les [18].
@@ -855,6 +853,7 @@
     const guestsRef = doc(db, COLLECTION, "guests");
     const savedSlidesRef = doc(db, COLLECTION, "saved_slides");
     const madlibsTemplatesRef = doc(db, COLLECTION, "madlibs_templates");
+    const madlibsClaimsRef = doc(db, COLLECTION, "madlibs_claims");
 
     const params = new URLSearchParams(location.search);
     const viewMode = params.get("mode") || "guest";
@@ -867,6 +866,8 @@
     let madlibsTemplates = [...DEFAULT_MADLIBS_TEMPLATES];
     let dismissedDefaultMadLibs = [];
     let allMadLibsWords = {};
+    let allMadLibsClaims = {};
+    let adminEmojiCount = 0;
     let editingMadLibsTplId = null;
 
     function getActiveMadLibsTemplate() {
@@ -888,6 +889,40 @@
         return legacy;
       }
       return {};
+    }
+
+    function getActiveMadLibsClaims() {
+      const tpl = getActiveMadLibsTemplate();
+      const raw = (allMadLibsClaims[tpl.id] && typeof allMadLibsClaims[tpl.id] === "object")
+        ? allMadLibsClaims[tpl.id]
+        : {};
+      const now = Date.now();
+      const active = {};
+      Object.entries(raw).forEach(([slotKey, info]) => {
+        if (!info || !info.by) return;
+        const ts = Number(info.ts || 0);
+        if (info.by === myClientId || (now - ts) < 120000) {
+          active[slotKey] = info;
+        }
+      });
+      return active;
+    }
+
+    async function claimMadLibsSlot(tplId, slot) {
+      try {
+        await setDoc(madlibsClaimsRef, {
+          [tplId]: { [slot]: { by: myClientId, ts: Date.now() } }
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    async function releaseMadLibsSlot(tplId, slot) {
+      if (!slot) return;
+      try {
+        await setDoc(madlibsClaimsRef, {
+          [tplId]: { [slot]: deleteField() }
+        }, { merge: true });
+      } catch (e) {}
     }
     let currentGuests = {};
     function safeGetStorage(key) {
@@ -1132,13 +1167,21 @@
       document.getElementById("guest-login-btn").onclick = loginAction;
       document.getElementById("guest-pseudo-input").onkeydown = (e) => { if (e.key === "Enter") loginAction(); };
 
-      document.getElementById("guest-ml-skip").onclick = () => pickNextMadLibSlot(true);
+      document.getElementById("guest-ml-skip").onclick = async () => {
+        const tpl = getActiveMadLibsTemplate();
+        const prevSlot = guestActiveSlot;
+        guestActiveSlot = null;
+        if (prevSlot) await releaseMadLibsSlot(tpl.id, prevSlot);
+        pickNextMadLibSlot(true);
+      };
       document.getElementById("guest-ml-submit").onclick = async () => {
         const inp = document.getElementById("guest-ml-input");
         const val = inp.value.trim();
         if (!val || !guestActiveSlot) return;
         const tpl = getActiveMadLibsTemplate();
-        await setDoc(madlibsRef, { [tpl.id]: { [guestActiveSlot]: { word: val, author: myPseudo || "Invité" } } }, { merge: true });
+        const slot = guestActiveSlot;
+        await setDoc(madlibsRef, { [tpl.id]: { [slot]: { word: val, author: myPseudo || "Invité" } } }, { merge: true });
+        await releaseMadLibsSlot(tpl.id, slot);
         inp.value = "";
         guestActiveSlot = null;
         pickNextMadLibSlot(false);
@@ -1159,6 +1202,7 @@
       const prompts = tpl.prompts || [];
       const total = prompts.length;
       const words = getActiveMadLibsWords();
+      const claims = getActiveMadLibsClaims();
       const missing = [];
       for (let i = 1; i <= total; i++) {
         if (!words[i]?.word) missing.push(i);
@@ -1176,9 +1220,27 @@
       document.getElementById("guest-ml-form").classList.remove("hidden");
       document.getElementById("guest-ml-done").classList.add("hidden");
 
-      if (!guestActiveSlot || !missing.includes(guestActiveSlot) || forceChange) {
-        const pool = (forceChange && missing.length > 1) ? missing.filter(x => x !== guestActiveSlot) : missing;
+      const isClaimedByOther = (slot) => {
+        const info = claims[slot];
+        return Boolean(info && info.by && info.by !== myClientId);
+      };
+
+      if (guestActiveSlot && (!missing.includes(guestActiveSlot) || isClaimedByOther(guestActiveSlot))) {
+        guestActiveSlot = null;
+      }
+
+      if (!guestActiveSlot || forceChange) {
+        let pool = missing.filter(x => !isClaimedByOther(x));
+        if (forceChange && pool.length > 1 && guestActiveSlot) {
+          pool = pool.filter(x => x !== guestActiveSlot);
+        }
+        if (!pool.length) {
+          // Toutes les cases restantes sont temporairement verrouillées par d'autres joueurs
+          document.getElementById("guest-ml-prompt").textContent = "⏳ Toutes les catégories restantes sont en cours de saisie…";
+          return;
+        }
         guestActiveSlot = pool[Math.floor(Math.random() * pool.length)];
+        claimMadLibsSlot(tpl.id, guestActiveSlot);
       }
       document.getElementById("guest-ml-prompt").textContent = `${guestActiveSlot}. ${prompts[guestActiveSlot - 1]}`;
     }
@@ -1276,6 +1338,17 @@
     // ==================== LOGIQUE VUE ADMIN ====================
     if (viewMode === "admin") {
       document.getElementById("admin-view").classList.remove("hidden");
+      let lastAdminEmojiSeen = null;
+      onSnapshot(emojiRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (lastAdminEmojiSeen === null) { lastAdminEmojiSeen = data.id; return; }
+        if (data.id === lastAdminEmojiSeen) return;
+        lastAdminEmojiSeen = data.id;
+        adminEmojiCount++;
+        const el = document.getElementById("admin-emoji-count");
+        if (el) el.textContent = String(adminEmojiCount);
+      });
 
       window.setMode = async (mode) => {
         await setDoc(stateRef, { mode }, { merge: true });
@@ -1294,6 +1367,12 @@
       window.clearGuestsList = async () => {
         if (!confirm("Vider la liste des invités connectés ?")) return;
         await setDoc(guestsRef, {});
+      };
+
+      window.resetAdminEmojiCounter = () => {
+        adminEmojiCount = 0;
+        const el = document.getElementById("admin-emoji-count");
+        if (el) el.textContent = "0";
       };
 
       window.toggleSlidesManager = () => {
@@ -1434,6 +1513,7 @@
           Object.keys(allMadLibsWords).forEach(k => { if (/^\d+$/.test(k)) patch[k] = deleteField(); });
         }
         await setDoc(madlibsRef, patch, { merge: true });
+        await setDoc(madlibsClaimsRef, { [tpl.id]: {} }, { merge: true });
       };
 
       window.toggleAdminSlots = () => {
@@ -1788,6 +1868,12 @@
     onSnapshot(madlibsRef, (snap) => {
       allMadLibsWords = snap.exists() ? snap.data() : {};
       refreshAll();
+    });
+    onSnapshot(madlibsClaimsRef, (snap) => {
+      allMadLibsClaims = snap.exists() ? snap.data() : {};
+      if (viewMode === "guest" && (currentState.mode || "slides") === "madlibs_collect") {
+        pickNextMadLibSlot(false);
+      }
     });
     onSnapshot(madlibsTemplatesRef, (snap) => {
       if (snap.exists() && Array.isArray(snap.data().list) && snap.data().list.length) {
