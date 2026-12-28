@@ -157,7 +157,7 @@
     <div class="w-full max-w-4xl flex justify-between items-center">
       <div class="flex items-center gap-2">
         <span class="text-3xl">🎯</span>
-        <span class="font-black text-2xl tracking-tight bg-gradient-to-r from-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">MouaHoot!</span>
+        <span class="font-black text-2xl tracking-tight bg-gradient-to-r from-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">HappenHoot!</span>
       </div>
       <div id="home-user-pill" class="hidden items-center gap-2 glass-light px-3 py-1.5 rounded-full text-xs">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -226,7 +226,7 @@
       <form id="login-form" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Adresse e-mail</label>
-          <input id="login-email" type="email" required placeholder="createur@mouahoot.fr"
+          <input id="login-email" type="email" required placeholder="createur@HappenHoot.fr"
             class="w-full px-4 py-3 rounded-xl bg-slate-900/80 border border-slate-600 focus:border-fuchsia-400 focus:outline-none text-sm" />
         </div>
         <div>
@@ -578,7 +578,7 @@
     <!-- Host Top Bar -->
     <header class="glass px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <span class="font-black text-xl bg-gradient-to-r from-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">MouaHoot!</span>
+        <span class="font-black text-xl bg-gradient-to-r from-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">HappenHoot!</span>
         <button type="button" onclick="openHostQrModal()" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5" title="Réafficher le QR Code en pleine partie">
           <span>📱 QR / PIN :</span>
           <span id="host-top-pin" class="text-cyan-300 tracking-widest">------</span>
@@ -1330,7 +1330,7 @@
         rules: defaultRules(),
         questions: [
           {
-            id: 'q1', type: 'slide', title: 'Bienvenue dans le Quiz Démo MouaHoot! v5.2.2 🎯',
+            id: 'q1', type: 'slide', title: 'Bienvenue dans le Quiz Démo HappenHoot! v5.2.2 🎯',
             body: 'Ce quiz vous permet de tester les 15 types d\'écrans disponibles : QCM, Vrai/Faux, Réponse courte, Curseur, Puzzle, Place le pin\'s, Buzzer, Question musicale (15s YouTube), Dessin, Sondage, Échelles, Nuage de mots et Question ouverte.',
             timer: 0, pointsMult: 0, mediaType: 'none', mediaUrl: ''
           },
@@ -1397,11 +1397,11 @@
             timer: 15, pointsMult: 0, mediaType: 'none', mediaUrl: ''
           },
           {
-            id: 'q12', type: 'nps', title: 'Recommanderiez-vous MouaHoot! à vos amis ? (0 à 10)',
+            id: 'q12', type: 'nps', title: 'Recommanderiez-vous HappenHoot! à vos amis ? (0 à 10)',
             timer: 15, pointsMult: 0, mediaType: 'none', mediaUrl: ''
           },
           {
-            id: 'q13', type: 'wordcloud', title: 'En un mot, comment trouvez-vous MouaHoot! ?',
+            id: 'q13', type: 'wordcloud', title: 'En un mot, comment trouvez-vous HappenHoot! ?',
             timer: 20, pointsMult: 0, mediaType: 'none', mediaUrl: ''
           },
           {
@@ -1616,7 +1616,7 @@
       const blob = new Blob([JSON.stringify(q, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = (q.title || 'mouahoot-quiz').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.json';
+      a.download = (q.title || 'HappenHoot-quiz').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.json';
       a.click();
     };
 
@@ -1826,21 +1826,21 @@
           { type: 'puzzle', title: 'Du plus petit au plus grand :', timer: 30, pointsMult: 1, items: ['Fourmi', 'Chat', 'Cheval', 'Éléphant'] }
         ]
       };
-      downloadCSVFile(quizToCSVString(sample), 'modele_mouahoot.csv');
+      downloadCSVFile(quizToCSVString(sample), 'modele_HappenHoot.csv');
       showToast('Modèle CSV téléchargé !', 'success');
     };
 
     window.exportQuizCSVById = (id) => {
       const q = userQuizzes.find(x => x.id === id);
       if (!q) return;
-      const fname = (q.title || 'mouahoot-quiz').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.csv';
+      const fname = (q.title || 'HappenHoot-quiz').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.csv';
       downloadCSVFile(quizToCSVString(q), fname);
       showToast('Quiz exporté en CSV !', 'success');
     };
 
     window.exportEditingQuizCSV = () => {
       if (!editingQuiz) return;
-      const fname = (editingQuiz.title || 'mouahoot-quiz').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.csv';
+      const fname = (editingQuiz.title || 'HappenHoot-quiz').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.csv';
       downloadCSVFile(quizToCSVString(editingQuiz), fname);
       showToast('Quiz exporté en CSV !', 'success');
     };
@@ -3289,7 +3289,7 @@
       renderHostLobby();
 
       if (hostPeer) { try { hostPeer.destroy(); } catch(e){} hostPeer = null; }
-      hostPeer = new Peer('mouahoot-' + hostPin, PEER_CONFIG);
+      hostPeer = new Peer('HappenHoot-' + hostPin, PEER_CONFIG);
 
       hostPeer.on('open', () => {
         updateHostNetStatus('🟢 Salle en ligne — prête pour les smartphones', 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200');
@@ -3640,7 +3640,7 @@
 
       return {
         pin: hostPin,
-        quizTitle: hostQuiz.title || 'Quiz MouaHoot!',
+        quizTitle: hostQuiz.title || 'Quiz HappenHoot!',
         phase: hostPhase,
         qIdx: hostQIdx,
         qTotal: hostQuiz.questions.length,
@@ -5333,7 +5333,7 @@
       const ranked = Object.values(hostPlayers).sort((a, b) => b.score - a.score);
       let csv = '\uFEFFRang;Pseudo;Score\n';
       ranked.forEach((p, i) => { csv += `${i+1};"${p.name.replace(/"/g, '""')}";${p.score}\n`; });
-      downloadCSVFile(csv, `resultats_${(hostQuiz?.title || 'mouahoot').replace(/[^a-z0-9]/gi, '_')}.csv`);
+      downloadCSVFile(csv, `resultats_${(hostQuiz?.title || 'HappenHoot').replace(/[^a-z0-9]/gi, '_')}.csv`);
     };
 
     window.confirmQuitHost = () => {
@@ -5477,7 +5477,7 @@
         <div class="glass rounded-3xl p-6 space-y-4 animate-pop">
           <div class="text-center">
             <button onclick="showView('view-home')" class="text-xs text-slate-400 hover:text-white mb-1 inline-block">← Accueil</button>
-            <h2 class="text-2xl font-black">Rejoindre MouaHoot!</h2>
+            <h2 class="text-2xl font-black">Rejoindre HappenHoot!</h2>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-1">Code PIN (6 chiffres)</label>
@@ -5597,7 +5597,7 @@
       playerPeer = new Peer(PEER_CONFIG);
 
       playerPeer.on('open', () => {
-        playerConn = playerPeer.connect('mouahoot-' + playerPin, { reliable: true });
+        playerConn = playerPeer.connect('HappenHoot-' + playerPin, { reliable: true });
 
         playerConn.on('open', () => {
           playerConn.send({ type: 'join', playerId: playerProfile.id, name: playerProfile.name, avatar: playerProfile.avatar });
@@ -6347,7 +6347,7 @@
       remotePeer = new Peer(PEER_CONFIG);
 
       remotePeer.on('open', () => {
-        remoteConn = remotePeer.connect('mouahoot-' + remotePin, { reliable: true });
+        remoteConn = remotePeer.connect('HappenHoot-' + remotePin, { reliable: true });
 
         remoteConn.on('open', () => {
           remoteConn.send({ type: 'remote_join', secret: REMOTE_PRESENTER_SUFFIX });
