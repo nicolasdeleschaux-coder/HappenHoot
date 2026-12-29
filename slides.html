@@ -653,7 +653,7 @@
         id: "noel_default",
         title: "🎄 Téléfilm de Noël — Scène Finale",
         prompts: [
-          "Un modèle de voiture",
+          "Un modèle de voiture (ex :Twingo)",
           "Un personnage de dessin animé",
           "Une marque de produit ménager",
           "Un surnom d'animal de compagnie",
@@ -666,9 +666,9 @@
           "Un instrument de musique",
           "Un magasin bon marché",
           "Des animaux marins",
-          "Un signe astrologique",
+          "Une personnalité politique",
           "Un super-héros de cinéma",
-          "Un métier",
+          "Un métier qui n'existe pas",
           "Un slogan publicitaire célèbre",
           "Des plats ou aliments",
           "Un verbe à l'infinitif",
@@ -678,8 +678,8 @@
           "Un lieu imaginaire",
           "Un jeu de société",
           "Un objet que l'on porte sur soi",
-          "Un vêtement",
-          "Un jour férié"
+          "Un vêtement non hivernal",
+          "Un jour férié qui n'existe pas"
         ],
         template: `*Note pour les comédiens : jouez la scène avec le plus grand sérieux, comme un vrai téléfilm de Noël de TF1.*
 **NARRATEUR** — Bonsoir à tous, et bienvenue dans le grand final de notre téléfilm de Noël ! Avant que les flocons ne commencent à tomber, laissez-moi vous présenter les quatre héros de ce soir :
@@ -695,7 +695,7 @@
 **[3]** *(reprenant son souffle)* — Et moi je lui ai couru après pour lui dire qu'il avait oublié son/sa [25], son/sa [26], et accessoirement son/sa [11].
 **[1]** *(un peu froide, sur la défensive)* — Écoutez, c'est très gentil de vous être déplacés, vraiment, mais vous n'avez pas à vous justifier. Tout à l'heure, devant le/la [12], je vous ai vus tous les deux… Je comprends. Vous êtes d'ici, vous avez une histoire, et moi je ne suis que la fille de/d' [23] qui débarque en décembre avec ses [13] et ses talons inadaptés.
 **Monsieur [4]** *(s'avançant un peu)* — Oh là, attendez, c'est un quiproquo de fin de troisième acte, ça ! Je connais par cœur. Laissez-le parler, Mademoiselle !
-**[3]** *(se redressant, agitant un dossier)* — Merci, Monsieur [4] ! [1], je suis [14] ! Et je suis accessoirement mariée depuis six ans à [15], le/la [16] !
+**[3]** *(se redressant, agitant un dossier)* — Merci, Monsieur [4] ! [1], je suis fan de [14] ! Et je suis accessoirement mariée depuis six ans à [15], le/la [16] !
 **NARRATEUR** — Un silence de plomb s'abat sur la place. Un flocon vient délicatement se poser sur le nez de [1].
 **[1]** — Quoi ? Mais… vous vous teniez dans les bras devant le/la [12] !
 **[2]** — Parce qu'elle venait de m'annoncer que le rachat du/de la [10] avait été annulé ! Ton patron a retiré son offre ce matin !
@@ -794,9 +794,9 @@
       return html;
     }
 
-    function renderMadLibsTemplateHtml(templateText, words) {
+function renderMadLibsTemplateHtml(templateText, words) {
       return parseMadLibsLines(templateText).map(l => {
-        const prefix = l.speaker ? `<strong>${escapeHtml(l.speaker)}</strong> — ` : "";
+        const prefix = l.speaker ? `<strong>${formatMadLibsInline(l.speaker, words)}</strong> — ` : "";
         return `<p>${prefix}${formatMadLibsInline(l.text, words)}</p>`;
       }).join("");
     }
@@ -811,9 +811,9 @@
         return lines.map(l => {
           const isMine = !l.roleKey || l.roleKey === normRole || l.roleKey === "NARRATEUR";
           if (!isMine) {
-            return `<div class="ml-masked-line">🔒 Réplique de ${escapeHtml(l.speaker)}</div>`;
+            return `<div class="ml-masked-line">🔒 Réplique de ${formatMadLibsInline(l.speaker, words)}</div>`;
           }
-          const prefix = l.speaker ? `<strong>${escapeHtml(l.speaker)}</strong> — ` : "";
+          const prefix = l.speaker ? `<strong>${formatMadLibsInline(l.speaker, words)}</strong> — ` : "";
           return `<p>${prefix}${formatMadLibsInline(l.text, words)}</p>`;
         }).join("");
       }
@@ -840,9 +840,10 @@
             break;
           }
         }
-        const curPrefix = cur.speaker ? `<strong>${escapeHtml(cur.speaker)}</strong> — ` : "";
+        const curPrefix = cur.speaker ? `<strong>${formatMadLibsInline(cur.speaker, words)}</strong> — ` : "";
+        const nextSpeaker = nextLine?.speaker ? `${formatMadLibsInline(nextLine.speaker, words)} — ` : "";
         const nextHtml = nextLine
-          ? `<div class="ml-cue-next"><strong>À suivre (ligne ${nextLine.idx + 1}) :</strong> ${formatMadLibsInline((nextLine.speaker ? nextLine.speaker + " — " : "") + nextLine.text, words)}</div>`
+          ? `<div class="ml-cue-next"><strong>À suivre (ligne ${nextLine.idx + 1}) :</strong> ${nextSpeaker}${formatMadLibsInline(nextLine.text, words)}</div>`
           : `<div class="ml-cue-next">Dernière réplique de ta scène !</div>`;
         return `
           <div class="ml-cue-box">
